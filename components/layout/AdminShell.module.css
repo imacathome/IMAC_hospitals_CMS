@@ -1,0 +1,252 @@
+.app {
+  display: grid;
+  grid-template-columns: 232px minmax(0, 1fr);
+  min-height: 100vh;
+}
+
+.rail {
+  background: var(--rail-bg);
+  color: #d6e0ee;
+  padding: 20px 14px;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  overflow-y: auto;
+  border-right: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 6px;
+}
+
+.mark {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  background: #07A6BD;
+  display: grid;
+  place-items: center;
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 13px;
+  letter-spacing: 0.02em;
+  flex: none;
+}
+
+.brand b {
+  color: #ffffff;
+  font-weight: 600;
+  font-size: 15px;
+  display: block;
+  line-height: 1.1;
+}
+
+.brand small {
+  color: #8fa3bf;
+  font-size: 11px;
+}
+
+.nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sec {
+  font-size: 10.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: #7f93b0;
+  padding: 12px 10px 4px;
+  font-weight: 600;
+}
+
+.navItem {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 10px;
+  border-radius: 8px;
+  color: #d6e0ee;
+  background: transparent;
+  border: 0;
+  width: 100%;
+  text-align: left;
+  cursor: pointer;
+  font-size: 13.5px;
+  font-weight: 400;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+
+.navItem:hover {
+  background: var(--rail-hover);
+  color: #ffffff;
+}
+
+.navItemOn {
+  background: #07A6BD;
+  color: #ffffff;
+  font-weight: 500;
+}
+
+.navItem svg {
+  flex: none;
+  opacity: 0.9;
+}
+
+.cnt {
+  margin-left: auto;
+  background: #e85d5d;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 600;
+  border-radius: 10px;
+  padding: 0 7px;
+  line-height: 1.5;
+}
+
+.foot {
+  margin-top: auto;
+  padding: 10px 6px 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 11.5px;
+  color: #8fa3bf;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.signOutBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #d6e0ee;
+  border-radius: 7px;
+  padding: 6px 10px;
+  font-size: 12px;
+  cursor: pointer;
+  width: fit-content;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+
+.signOutBtn:hover {
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+}
+
+.railClose {
+  display: none;
+  margin-left: auto;
+  background: transparent;
+  border: 0;
+  color: #cfe0f5;
+  cursor: pointer;
+  padding: 4px;
+}
+
+.main {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.top {
+  position: sticky;
+  top: 0;
+  z-index: 15;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 20px;
+}
+
+.top h1 {
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.sp {
+  flex: 1;
+}
+
+.menuBtn {
+  display: none;
+}
+
+.proto {
+  font-size: 11px;
+  background: var(--warn-soft);
+  color: var(--warn);
+  border-radius: 20px;
+  padding: 3px 10px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--teal-soft);
+  color: var(--teal);
+  display: grid;
+  place-items: center;
+  font-weight: 600;
+  font-size: 12px;
+  flex: none;
+}
+
+.view {
+  padding: 22px 20px 40px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  max-width: 1320px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+@media (max-width: 820px) {
+  .app {
+    grid-template-columns: 1fr;
+  }
+  .rail {
+    position: fixed;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    z-index: 50;
+    width: 250px;
+    transform: translateX(-100%);
+    transition: transform 0.2s ease;
+    height: 100vh;
+  }
+  .railOpen {
+    transform: translateX(0);
+  }
+  .railClose {
+    display: inline-flex;
+  }
+  .top {
+    padding: 10px 14px;
+  }
+  .menuBtn {
+    display: inline-flex;
+  }
+  .view {
+    padding: 16px 14px 36px;
+  }
+  .proto {
+    display: none;
+  }
+}

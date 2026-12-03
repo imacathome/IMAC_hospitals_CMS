@@ -1,0 +1,301 @@
+.page {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  background: var(--bg);
+}
+
+.hero {
+  background: linear-gradient(155deg, #1f2c44 0%, #2F4164 62%, #07A6BD 165%);
+  color: #ffffff;
+  padding: 48px 44px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 32px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.mark {
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+  background: #07A6BD;
+  display: grid;
+  place-items: center;
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 15px;
+  letter-spacing: 0.02em;
+  flex: none;
+}
+
+.brandName {
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.15;
+}
+
+.brandSub {
+  font-size: 12px;
+  color: #9bb1cd;
+}
+
+.heroBody {
+  max-width: 46ch;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  background: rgba(7, 166, 189, 0.2);
+  border: 1px solid rgba(7, 166, 189, 0.45);
+  color: #9be8f3;
+  font-size: 11.5px;
+  font-weight: 500;
+  padding: 4px 11px;
+  border-radius: 20px;
+}
+
+.heroTitle {
+  font-size: 30px;
+  font-weight: 600;
+  color: #ffffff;
+  line-height: 1.2;
+}
+
+.heroDesc {
+  color: #c8d8eb;
+  font-size: 14px;
+  line-height: 1.65;
+}
+
+.featureList {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.featureItem {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  color: #e4eef9;
+}
+
+.featureIcon {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: rgba(7, 166, 189, 0.25);
+  color: #6ee2f2;
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+
+.heroFoot {
+  font-size: 12px;
+  color: #98aec9;
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.formCol {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 36px 24px;
+}
+
+.card {
+  width: 100%;
+  max-width: 430px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  padding: 30px 28px;
+  box-shadow: var(--shadow-md);
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.cardHeader h1 {
+  font-size: 22px;
+  font-weight: 600;
+}
+
+.cardHeader p {
+  font-size: 13px;
+  color: var(--muted);
+  margin-top: 4px;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.passwordWrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.passwordInput {
+  padding-right: 38px;
+}
+
+.eyeBtn {
+  position: absolute;
+  right: 8px;
+  background: transparent;
+  border: 0;
+  color: var(--muted);
+  cursor: pointer;
+  padding: 4px;
+  display: grid;
+  place-items: center;
+  border-radius: 6px;
+}
+
+.eyeBtn:hover {
+  color: var(--fg);
+}
+
+.formMeta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 12.5px;
+}
+
+.linkBtn {
+  border: 0;
+  background: transparent;
+  color: var(--teal);
+  cursor: pointer;
+  padding: 0;
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.linkBtn:hover {
+  text-decoration: underline;
+}
+
+.submitBtn {
+  width: 100%;
+  padding: 10px 14px;
+  font-size: 13.5px;
+}
+
+.errorBox {
+  font-size: 12.5px;
+  color: var(--bad);
+  background: var(--bad-soft);
+  border-radius: 8px;
+  padding: 9px 12px;
+}
+
+.divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.divider::before,
+.divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+
+.demoList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.demoBtn {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  text-align: left;
+  padding: 9px 12px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--surface-2);
+  cursor: pointer;
+  transition: border-color 0.14s ease, background 0.14s ease;
+}
+
+.demoBtn:hover {
+  border-color: var(--teal);
+  background: var(--teal-soft);
+}
+
+.demoAvatar {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--teal);
+  color: #ffffff;
+  display: grid;
+  place-items: center;
+  font-size: 11px;
+  font-weight: 600;
+  flex: none;
+}
+
+.demoMeta {
+  flex: 1;
+  min-width: 0;
+}
+
+.demoName {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--fg);
+}
+
+.demoRole {
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+@media (max-width: 900px) {
+  .page {
+    grid-template-columns: 1fr;
+  }
+  .hero {
+    padding: 28px 22px;
+    gap: 20px;
+  }
+  .heroTitle {
+    font-size: 24px;
+  }
+  .featureList {
+    display: none;
+  }
+}

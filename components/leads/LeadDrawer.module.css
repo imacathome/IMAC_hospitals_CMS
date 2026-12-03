@@ -1,0 +1,50 @@
+.kv {
+  display: grid;
+  grid-template-columns: 110px 1fr;
+  gap: 6px 12px;
+  font-size: 13px;
+}
+
+.kv dt {
+  color: var(--muted);
+}
+
+.kv dd {
+  margin: 0;
+  word-break: break-word;
+}
+
+.timeline {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  border-left: 2px solid var(--line);
+  margin-left: 6px;
+}
+
+.timelineEvent {
+  position: relative;
+  padding: 0 0 14px 16px;
+  font-size: 12.5px;
+}
+
+.timelineEvent::before {
+  content: "";
+  position: absolute;
+  left: -6px;
+  top: 4px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--surface);
+  border: 2px solid var(--teal);
+}
+
+.timelineEvent b {
+  font-weight: 500;
+}
+
+.timelineWhen {
+  color: var(--muted);
+  font-size: 11.5px;
+}

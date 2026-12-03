@@ -1,0 +1,29 @@
+.filters {
+  display: grid;
+  grid-template-columns: minmax(180px, 1.6fr) repeat(5, minmax(115px, 1fr));
+  gap: 10px;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--line);
+  align-items: center;
+}
+
+.bulkBar {
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--line);
+}
+
+.autoSelect {
+  width: auto;
+}
+
+@media (max-width: 1120px) {
+  .filters {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (max-width: 480px) {
+  .filters {
+    grid-template-columns: 1fr;
+  }
+}

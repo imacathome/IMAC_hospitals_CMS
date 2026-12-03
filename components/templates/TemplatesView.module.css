@@ -1,0 +1,25 @@
+.templateList {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.templateCard {
+  background: var(--surface-2);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.bodyTextarea {
+  min-height: 150px;
+}
+
+.previewSummary {
+  cursor: pointer;
+  color: var(--teal);
+}
+
+.footerBar {
+  border-top: 1px solid var(--line);
+}
