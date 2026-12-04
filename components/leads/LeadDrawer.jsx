@@ -2,14 +2,15 @@
 
 import { useEffect, useState } from "react";
 import { useCms } from "@/lib/cmsContext";
+import { leadsApi } from "@/lib/apiClient";
 import { STAFF, STATUSES } from "@/lib/cmsData";
 import { fillTemplate, fmtT } from "@/lib/formatters";
 import { Icon } from "@/components/ui/Icons";
 import styles from "./LeadDrawer.module.css";
 
 export default function LeadDrawer({ leadId, onClose }) {
-  const { state, updateState, toast } = useCms();
-  const lead = state.leads.find((l) => l.id === leadId);
+  const { state, updateState, refreshDashboardAndLogs, toast } = useCms();
+  const lead = state.leads.find((l) => l.id === leadId || l._id === leadId);
 
   const [tab, setTab] = useState("overview");
   const [status, setStatus] = useState("");
@@ -18,6 +19,7 @@ export default function LeadDrawer({ leadId, onClose }) {
   const [value, setValue] = useState(0);
   const [note, setNote] = useState("");
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [busy, setBusy] = useState(false);
 
   const [tplId, setTplId] = useState("");
   const [emailTo, setEmailTo] = useState("");
@@ -36,91 +38,114 @@ export default function LeadDrawer({ leadId, onClose }) {
     setNote("");
     setConfirmDelete(false);
     setTplId("");
-    setEmailTo(lead.email);
+    setEmailTo(lead.email || "");
     setEmailSubject("");
     setEmailBody("");
-    setWaBody(fillTemplate(state.auto.whatsapp.body, lead));
-  }, [leadId, lead?.id, state.auto.whatsapp.body]);
+    setWaBody(fillTemplate(state.auto.whatsapp?.body || "", lead));
+  }, [leadId, lead?.id, state.auto.whatsapp?.body]);
 
   if (!lead) return null;
 
-  const handleSaveOverview = () => {
-    const t = new Date().toISOString();
+  const targetId = lead._id || lead.id;
+
+  const replaceLeadInState = (updated) => {
+    const normalized = { ...updated, id: updated.id || updated._id };
     updateState((prev) => ({
       ...prev,
-      leads: prev.leads.map((l) => {
-        if (l.id !== lead.id) return l;
-        const nextAct = [...l.activity];
-        if (status !== l.status) {
-          nextAct.push({ t, k: "st", x: `Status changed to ${status}` });
-        }
-        if (note.trim()) {
-          nextAct.push({ t, k: "nt", x: `Note: ${note.trim()}` });
-        }
-        return {
-          ...l,
-          status,
-          owner,
-          service,
-          value: Number(value) || 0,
-          activity: nextAct,
-        };
-      }),
+      leads: prev.leads.map((l) =>
+        l.id === targetId || l._id === targetId ? normalized : l
+      ),
     }));
-    setNote("");
-    toast("Lead updated");
+  };
+
+  const handleSaveOverview = async () => {
+    setBusy(true);
+    try {
+      const res = await leadsApi.update(targetId, {
+        status,
+        owner,
+        service,
+        value: Number(value) || 0,
+        note: note.trim(),
+      });
+      if (res?.response) replaceLeadInState(res.response);
+      setNote("");
+      await refreshDashboardAndLogs();
+      toast(res?.message || "Lead updated");
+    } catch (err) {
+      toast(err.message || "Failed to update lead");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleDelete = async () => {
+    setBusy(true);
+    try {
+      await leadsApi.remove(targetId);
+      updateState((prev) => ({
+        ...prev,
+        leads: prev.leads.filter((x) => x.id !== targetId && x._id !== targetId),
+      }));
+      await refreshDashboardAndLogs();
+      toast("Lead deleted");
+      onClose();
+    } catch (err) {
+      toast(err.message || "Failed to delete lead");
+    } finally {
+      setBusy(false);
+    }
   };
 
   const handleTemplateSelect = (id) => {
     setTplId(id);
-    const tpl = state.templates.find((x) => x.id === id);
+    const tpl = state.templates.find((x) => x.id === id || x._id === id);
     setEmailSubject(tpl ? fillTemplate(tpl.subject, lead) : "");
     setEmailBody(tpl ? fillTemplate(tpl.body, lead) : "");
   };
 
-  const handleSendEmail = () => {
+  const handleSendEmail = async () => {
     if (!emailSubject.trim() || !emailBody.trim()) {
       toast("Add a subject and message first.");
       return;
     }
-    const t = new Date().toISOString();
-    updateState((prev) => ({
-      ...prev,
-      leads: prev.leads.map((l) => {
-        if (l.id !== lead.id) return l;
-        const nextAct = [
-          ...l.activity,
-          { t, k: "em", x: `Email sent: "${emailSubject.trim()}"` },
-        ];
-        let nextStatus = l.status;
-        if (l.status === "New") {
-          nextStatus = "Contacted";
-          nextAct.push({ t, k: "st", x: "Status changed to Contacted" });
-        }
-        return { ...l, status: nextStatus, activity: nextAct };
-      }),
-      log: [{ t, k: "em", x: `Manual email → ${lead.name}` }, ...prev.log],
-    }));
-    toast("Email logged (simulated in design mode)");
-    setTab("activity");
+    setBusy(true);
+    try {
+      const res = await leadsApi.sendEmail(targetId, {
+        to: emailTo,
+        subject: emailSubject.trim(),
+        body: emailBody.trim(),
+      });
+      if (res?.response) replaceLeadInState(res.response);
+      await refreshDashboardAndLogs();
+      toast(res?.message || "Email sent");
+      setTab("activity");
+    } catch (err) {
+      toast(err.message || "Failed to send email");
+    } finally {
+      setBusy(false);
+    }
   };
 
-  const handleSendWa = () => {
-    const t = new Date().toISOString();
-    updateState((prev) => ({
-      ...prev,
-      leads: prev.leads.map((l) =>
-        l.id === lead.id
-          ? {
-              ...l,
-              activity: [...l.activity, { t, k: "wa", x: "WhatsApp sent manually" }],
-            }
-          : l
-      ),
-      log: [{ t, k: "wa", x: `Manual WhatsApp → ${lead.name}` }, ...prev.log],
-    }));
-    toast("WhatsApp logged (simulated in design mode)");
-    setTab("activity");
+  const handleSendWa = async () => {
+    if (!waBody.trim()) {
+      toast("Add a WhatsApp message first.");
+      return;
+    }
+    setBusy(true);
+    try {
+      const res = await leadsApi.sendWhatsApp(targetId, {
+        message: waBody.trim(),
+      });
+      if (res?.response) replaceLeadInState(res.response);
+      await refreshDashboardAndLogs();
+      toast(res?.message || "WhatsApp sent");
+      setTab("activity");
+    } catch (err) {
+      toast(err.message || "Failed to send WhatsApp");
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
@@ -254,8 +279,13 @@ export default function LeadDrawer({ leadId, onClose }) {
               </label>
 
               <div className="row">
-                <button type="button" className="btn p" onClick={handleSaveOverview}>
-                  Save changes
+                <button
+                  type="button"
+                  className="btn p"
+                  disabled={busy}
+                  onClick={handleSaveOverview}
+                >
+                  {busy ? "Saving…" : "Save changes"}
                 </button>
                 <button type="button" className="btn" onClick={() => setTab("email")}>
                   Send email
@@ -267,6 +297,7 @@ export default function LeadDrawer({ leadId, onClose }) {
                 <button
                   type="button"
                   className="btn s danger"
+                  disabled={busy}
                   onClick={() => setConfirmDelete(true)}
                 >
                   Delete lead
@@ -280,14 +311,8 @@ export default function LeadDrawer({ leadId, onClose }) {
                     <button
                       type="button"
                       className="btn s danger"
-                      onClick={() => {
-                        updateState((prev) => ({
-                          ...prev,
-                          leads: prev.leads.filter((x) => x.id !== lead.id),
-                        }));
-                        toast("Lead deleted");
-                        onClose();
-                      }}
+                      disabled={busy}
+                      onClick={handleDelete}
                     >
                       Delete
                     </button>
@@ -347,8 +372,13 @@ export default function LeadDrawer({ leadId, onClose }) {
                 />
               </label>
               <div className="row">
-                <button type="button" className="btn p" onClick={handleSendEmail}>
-                  Send email
+                <button
+                  type="button"
+                  className="btn p"
+                  disabled={busy}
+                  onClick={handleSendEmail}
+                >
+                  {busy ? "Sending…" : "Send email"}
                 </button>
                 <span className="small muted">
                   From {state.settings.inbox} · logged to Activity
@@ -374,8 +404,13 @@ export default function LeadDrawer({ leadId, onClose }) {
               </label>
               <div className="wa-prev">{waBody}</div>
               <div className="row">
-                <button type="button" className="btn p" onClick={handleSendWa}>
-                  Send WhatsApp
+                <button
+                  type="button"
+                  className="btn p"
+                  disabled={busy}
+                  onClick={handleSendWa}
+                >
+                  {busy ? "Sending…" : "Send WhatsApp"}
                 </button>
                 <span className="small muted">
                   Outside the 24-hour window only approved templates can be sent.
@@ -386,7 +421,7 @@ export default function LeadDrawer({ leadId, onClose }) {
 
           {tab === "activity" ? (
             <div className={styles.timeline}>
-              {[...lead.activity].reverse().map((a, idx) => (
+              {[...(lead.activity || [])].reverse().map((a, idx) => (
                 <div className={styles.timelineEvent} key={`${a.t}-${idx}`}>
                   <b>{a.x}</b>
                   <div className={`${styles.timelineWhen} num`}>{fmtT(a.t)}</div>

@@ -1,41 +1,63 @@
 "use client";
 
 import { createContext, useContext, useEffect, useState, useCallback } from "react";
-import { createSeedData, STAFF, STORAGE_KEY } from "./cmsData";
-import { fillTemplate, uid } from "./formatters";
+import { STAFF } from "./cmsData";
+import {
+  authApi,
+  automationsApi,
+  blogsApi,
+  cmsApi,
+  dashboardApi,
+  getAccessToken,
+  leadsApi,
+  setAccessToken,
+  setUnauthorizedHandler,
+} from "./apiClient";
 
 const CmsContext = createContext(null);
 
+function normalizeDoc(doc) {
+  if (!doc || typeof doc !== "object") return doc;
+  return { ...doc, id: doc.id || doc._id };
+}
+
+function normalizeList(arr) {
+  return Array.isArray(arr) ? arr.map(normalizeDoc) : [];
+}
+
+const EMPTY_STATE = {
+  services: [],
+  areas: [],
+  posts: [],
+  leads: [],
+  templates: [],
+  auto: {
+    leadEmail: { on: true, delay: 0, subject: "", body: "" },
+    teamAlert: { on: true, to: "info@imacathome.co.in", subject: "", body: "" },
+    whatsapp: { on: true, provider: "Interakt", apiKey: "", template: "", body: "" },
+    followUp: { on: false, hours: 24, body: "" },
+  },
+  log: [],
+  settings: {
+    siteTitle: "IMAC At Home",
+    domain: "imacathome.co.in",
+    inbox: "info@imacathome.co.in",
+    phone: "+91 74997 86044",
+    wa: "+91 74997 86044",
+    hours: "8 am – 10 pm, all days",
+    address: "Mumbai (service area: Mumbai, Thane, Andheri, Navi Mumbai, Panvel)",
+    theme: "light",
+    activeStaff: "Kshitij N.",
+  },
+  dashboardSummary: null,
+};
+
 export function CmsProvider({ children }) {
-  const [state, setState] = useState(null);
+  const [admin, setAdmin] = useState(null);
+  const [authChecking, setAuthChecking] = useState(true);
+  const [loadingData, setLoadingData] = useState(false);
+  const [state, setState] = useState(EMPTY_STATE);
   const [toastMsg, setToastMsg] = useState("");
-
-  useEffect(() => {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (parsed && parsed.leads && parsed.pages && parsed.services) {
-          setState(parsed);
-          return;
-        }
-      }
-    } catch {
-      // fall back to seed data
-    }
-    setState(createSeedData());
-  }, []);
-
-  useEffect(() => {
-    if (!state) return;
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    } catch {
-      // ignore storage quota errors
-    }
-    const theme = state.settings?.theme || "light";
-    document.documentElement.setAttribute("data-theme", theme);
-  }, [state]);
 
   const toast = useCallback((msg) => {
     setToastMsg(msg);
@@ -43,121 +65,205 @@ export function CmsProvider({ children }) {
 
   useEffect(() => {
     if (!toastMsg) return;
-    const t = setTimeout(() => setToastMsg(""), 2800);
+    const t = setTimeout(() => setToastMsg(""), 3000);
     return () => clearTimeout(t);
   }, [toastMsg]);
 
-  const updateState = useCallback((updater) => {
-    setState((prev) => {
-      if (!prev) return prev;
-      return typeof updater === "function" ? updater(prev) : { ...prev, ...updater };
-    });
+  useEffect(() => {
+    const theme = state.settings?.theme || "light";
+    document.documentElement.setAttribute("data-theme", theme);
+  }, [state.settings?.theme]);
+
+  const handleForcedSignOut = useCallback(() => {
+    setAccessToken(null);
+    setAdmin(null);
+    setState(EMPTY_STATE);
   }, []);
 
-  const logCmsEvent = useCallback((message) => {
-    const t = new Date().toISOString();
-    setState((prev) => {
-      if (!prev) return prev;
-      return {
+  useEffect(() => {
+    setUnauthorizedHandler(handleForcedSignOut);
+    return () => setUnauthorizedHandler(null);
+  }, [handleForcedSignOut]);
+
+  const refreshAll = useCallback(async () => {
+    setLoadingData(true);
+    try {
+      const [
+        summaryRes,
+        leadsRes,
+        blogsRes,
+        servicesRes,
+        areasRes,
+        templatesRes,
+        autoRes,
+        settingsRes,
+        logsRes,
+      ] = await Promise.all([
+        dashboardApi.summary(),
+        leadsApi.list(),
+        blogsApi.list(),
+        cmsApi.listServices(),
+        cmsApi.listAreas(),
+        cmsApi.listTemplates(),
+        automationsApi.get(),
+        cmsApi.getSettings(),
+        cmsApi.getLogs(30),
+      ]);
+
+      setState((prev) => ({
         ...prev,
-        log: [{ t, k: "cms", x: message }, ...prev.log].slice(0, 60),
-      };
-    });
+        dashboardSummary: summaryRes?.response || null,
+        leads: normalizeList(leadsRes?.response),
+        posts: normalizeList(blogsRes?.response),
+        services: normalizeList(servicesRes?.response),
+        areas: normalizeList(areasRes?.response),
+        templates: normalizeList(templatesRes?.response),
+        auto: autoRes?.response || prev.auto,
+        settings: {
+          ...prev.settings,
+          ...(settingsRes?.response || {}),
+          activeStaff: admin?.name || prev.settings.activeStaff || "Kshitij N.",
+        },
+        log: normalizeList(logsRes?.response),
+      }));
+    } catch (err) {
+      toast(err.message || "Failed to load data from backend");
+    } finally {
+      setLoadingData(false);
+    }
+  }, [admin?.name, toast]);
+
+  useEffect(() => {
+    let active = true;
+    const checkSession = async () => {
+      const token = getAccessToken();
+      if (!token) {
+        if (active) setAuthChecking(false);
+        return;
+      }
+      try {
+        const res = await authApi.me();
+        if (active && res?.response) {
+          setAdmin(res.response);
+        }
+      } catch {
+        setAccessToken(null);
+        if (active) setAdmin(null);
+      } finally {
+        if (active) setAuthChecking(false);
+      }
+    };
+    checkSession();
+    return () => {
+      active = false;
+    };
   }, []);
 
-  const createLead = useCallback((payload) => {
-    let createdLead = null;
-    setState((prev) => {
-      if (!prev) return prev;
-      const maxNum = Math.max(
-        1080,
-        ...prev.leads.map((l) => Number(String(l.ref || "").split("-")[1]) || 0)
-      );
-      const nextNum = maxNum + 1;
-      const now = new Date();
-      const stamp = (ms) => new Date(now.getTime() + ms).toISOString();
-      const staffNames = STAFF.map((s) => s.name);
+  useEffect(() => {
+    if (admin) {
+      refreshAll();
+    }
+  }, [admin, refreshAll]);
 
-      const lead = {
-        id: uid(),
-        ref: `IMC-${nextNum}`,
-        name: (payload.name || "").trim(),
-        phone: (payload.phone || "").trim(),
-        email: (payload.email || "").trim(),
-        service: payload.service,
-        area: payload.area,
-        source: payload.source || "Website form",
-        status: "New",
-        owner: staffNames[nextNum % staffNames.length],
-        created: now.toISOString(),
-        message: (payload.message || "").trim(),
-        nri: Boolean(payload.nri),
-        value: Number(payload.value) || 0,
-        activity: [
-          {
-            t: now.toISOString(),
-            k: "in",
-            x: `Enquiry received via ${payload.source || "Website form"}`,
-          },
-        ],
-      };
-
-      const newLogs = [];
-      const A = prev.auto;
-
-      if (A.leadEmail?.on && lead.email) {
-        lead.activity.push({
-          t: stamp(1000),
-          k: "em",
-          x: `Auto email: "${fillTemplate(A.leadEmail.subject, lead)}"`,
-        });
-        newLogs.push({ t: stamp(1000), k: "em", x: `Thank-you email → ${lead.name}` });
+  const signIn = useCallback(
+    async (email, password) => {
+      const res = await authApi.login(email, password);
+      if (res?.accessToken) {
+        setAccessToken(res.accessToken);
       }
-      if (A.whatsapp?.on) {
-        lead.activity.push({
-          t: stamp(2000),
-          k: "wa",
-          x: "Auto WhatsApp: Welcome message sent",
-        });
-        newLogs.push({ t: stamp(2000), k: "wa", x: `WhatsApp welcome → ${lead.name}` });
-      }
-      if (A.teamAlert?.on) {
-        lead.activity.push({
-          t: stamp(3000),
-          k: "al",
-          x: `Team alert emailed to ${A.teamAlert.to}`,
-        });
-        newLogs.push({ t: stamp(3000), k: "al", x: `Team alert for ${lead.ref}` });
-      }
+      setAdmin(res.admin);
+      toast(`Welcome back, ${res.admin?.name || "Admin"}`);
+      return res.admin;
+    },
+    [toast]
+  );
 
-      createdLead = lead;
-      return {
-        ...prev,
-        leads: [lead, ...prev.leads],
-        log: [...newLogs, ...prev.log].slice(0, 60),
-      };
-    });
-    return createdLead;
-  }, []);
-
-  const resetSampleData = useCallback(() => {
-    const fresh = createSeedData();
-    setState(fresh);
-    toast("Sample CMS & CRM data restored");
+  const signOut = useCallback(async () => {
+    try {
+      await authApi.logout();
+    } catch {
+      // ignore network error during logout
+    }
+    setAccessToken(null);
+    setAdmin(null);
+    setState(EMPTY_STATE);
+    toast("Signed out");
   }, [toast]);
 
-  const activeStaffObj =
-    STAFF.find((s) => s.name === state?.settings?.activeStaff) || STAFF[0];
+  const updateState = useCallback((updater) => {
+    setState((prev) =>
+      typeof updater === "function" ? updater(prev) : { ...prev, ...updater }
+    );
+  }, []);
+
+  const refreshDashboardAndLogs = useCallback(async () => {
+    try {
+      const [summaryRes, logsRes] = await Promise.all([
+        dashboardApi.summary(),
+        cmsApi.getLogs(30),
+      ]);
+      setState((prev) => ({
+        ...prev,
+        dashboardSummary: summaryRes?.response || prev.dashboardSummary,
+        log: normalizeList(logsRes?.response),
+      }));
+    } catch {
+      // non-fatal background refresh
+    }
+  }, []);
+
+  const createLead = useCallback(
+    async (payload, { isPublic = false } = {}) => {
+      if (isPublic) {
+        const res = await leadsApi.createPublic(payload);
+        const [leadsRes] = await Promise.all([
+          leadsApi.list(),
+          refreshDashboardAndLogs(),
+        ]);
+        setState((prev) => ({
+          ...prev,
+          leads: normalizeList(leadsRes?.response),
+        }));
+        return res?.response;
+      }
+
+      const res = await leadsApi.create(payload);
+      const created = normalizeDoc(res?.response);
+      if (created) {
+        setState((prev) => ({
+          ...prev,
+          leads: [created, ...prev.leads],
+        }));
+      }
+      await refreshDashboardAndLogs();
+      return created;
+    },
+    [refreshDashboardAndLogs]
+  );
+
+  const activeStaffObj = admin
+    ? {
+        name: admin.name,
+        initials: admin.initials || "KN",
+        role: admin.role || "Admin",
+        access: admin.access || "Full CMS, automations, leads & exports",
+      }
+    : STAFF[0];
 
   return (
     <CmsContext.Provider
       value={{
+        admin,
+        authChecking,
+        loadingData,
         state,
         updateState,
+        refreshAll,
+        refreshDashboardAndLogs,
+        signIn,
+        signOut,
         toast,
-        logCmsEvent,
         createLead,
-        resetSampleData,
         activeStaff: activeStaffObj,
       }}
     >

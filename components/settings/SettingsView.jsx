@@ -2,20 +2,48 @@
 
 import { useState } from "react";
 import { useCms } from "@/lib/cmsContext";
+import { cmsApi } from "@/lib/apiClient";
 import { STAFF } from "@/lib/cmsData";
 import { Icon } from "@/components/ui/Icons";
 import styles from "./SettingsView.module.css";
 
 export default function SettingsView({ onSignOut }) {
-  const { state, updateState, resetSampleData, toast } = useCms();
+  const { state, updateState, toast, activeStaff } = useCms();
   const { settings } = state;
-  const [confirmReset, setConfirmReset] = useState(false);
+  const [busy, setBusy] = useState(false);
 
   const setField = (key, val) => {
     updateState((prev) => ({
       ...prev,
       settings: { ...prev.settings, [key]: val },
     }));
+  };
+
+  const saveSettingsToBackend = async (patch = {}) => {
+    setBusy(true);
+    try {
+      const payload = {
+        inbox: settings.inbox,
+        phone: settings.phone,
+        wa: settings.wa,
+        hours: settings.hours,
+        address: settings.address,
+        theme: settings.theme,
+        ...patch,
+      };
+      const res = await cmsApi.updateSettings(payload);
+      if (res?.response) {
+        updateState((prev) => ({
+          ...prev,
+          settings: { ...prev.settings, ...res.response },
+        }));
+      }
+      toast(res?.message || "Business details saved");
+    } catch (err) {
+      toast(err.message || "Failed to save settings");
+    } finally {
+      setBusy(false);
+    }
   };
 
   const isDark = settings.theme === "dark";
@@ -31,7 +59,7 @@ export default function SettingsView({ onSignOut }) {
             Lead inbox (sends and receives)
             <input
               className="in"
-              value={settings.inbox}
+              value={settings.inbox || ""}
               onChange={(e) => setField("inbox", e.target.value)}
             />
           </label>
@@ -39,7 +67,7 @@ export default function SettingsView({ onSignOut }) {
             Phone on website
             <input
               className="in"
-              value={settings.phone}
+              value={settings.phone || ""}
               onChange={(e) => setField("phone", e.target.value)}
             />
           </label>
@@ -47,7 +75,7 @@ export default function SettingsView({ onSignOut }) {
             WhatsApp number
             <input
               className="in"
-              value={settings.wa}
+              value={settings.wa || ""}
               onChange={(e) => setField("wa", e.target.value)}
             />
           </label>
@@ -55,7 +83,7 @@ export default function SettingsView({ onSignOut }) {
             Working hours
             <input
               className="in"
-              value={settings.hours}
+              value={settings.hours || ""}
               onChange={(e) => setField("hours", e.target.value)}
             />
           </label>
@@ -64,7 +92,7 @@ export default function SettingsView({ onSignOut }) {
             <textarea
               className="in"
               style={{ minHeight: 64 }}
-              value={settings.address}
+              value={settings.address || ""}
               onChange={(e) => setField("address", e.target.value)}
             />
           </label>
@@ -75,9 +103,10 @@ export default function SettingsView({ onSignOut }) {
             <button
               type="button"
               className="btn p"
-              onClick={() => toast("Business details saved")}
+              disabled={busy}
+              onClick={() => saveSettingsToBackend()}
             >
-              Save details
+              {busy ? "Saving…" : "Save details"}
             </button>
           </div>
         </div>
@@ -116,10 +145,11 @@ export default function SettingsView({ onSignOut }) {
               <button
                 type="button"
                 className="btn s"
+                disabled={busy}
                 onClick={() => {
                   const next = isDark ? "light" : "dark";
                   setField("theme", next);
-                  toast(`Switched to ${next} mode`);
+                  saveSettingsToBackend({ theme: next });
                 }}
               >
                 <Icon name={isDark ? "sun" : "moon"} size={14} />
@@ -134,7 +164,7 @@ export default function SettingsView({ onSignOut }) {
             <h2>Team</h2>
             <span className="sp" />
             <button type="button" className="btn s" onClick={onSignOut}>
-              <Icon name="logout" size={14} /> Switch user / Sign in
+              <Icon name="logout" size={14} /> Sign out
             </button>
           </div>
           <div className="tbl-wrap">
@@ -151,7 +181,7 @@ export default function SettingsView({ onSignOut }) {
                   <tr key={member.name}>
                     <td>
                       {member.name}{" "}
-                      {settings.activeStaff === member.name ? (
+                      {activeStaff.name === member.name ? (
                         <span className="tag teal">Signed in</span>
                       ) : null}
                     </td>
@@ -161,51 +191,6 @@ export default function SettingsView({ onSignOut }) {
                 ))}
               </tbody>
             </table>
-          </div>
-        </div>
-
-        <div className="card">
-          <div className="card-h">
-            <h2>Prototype data</h2>
-          </div>
-          <div className="card-b col">
-            <div className="small muted">
-              Sample leads and posts are kept only in this browser. Reset to start again with the sample set.
-            </div>
-            {confirmReset ? (
-              <div className="note">
-                Replace everything with the original sample data?
-                <div className="row" style={{ marginTop: 8 }}>
-                  <button
-                    type="button"
-                    className="btn s danger"
-                    onClick={() => {
-                      resetSampleData();
-                      setConfirmReset(false);
-                    }}
-                  >
-                    Reset
-                  </button>
-                  <button
-                    type="button"
-                    className="btn s"
-                    onClick={() => setConfirmReset(false)}
-                  >
-                    Cancel
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <div>
-                <button
-                  type="button"
-                  className="btn danger"
-                  onClick={() => setConfirmReset(true)}
-                >
-                  Reset sample data
-                </button>
-              </div>
-            )}
           </div>
         </div>
       </div>

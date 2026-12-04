@@ -1,15 +1,15 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import * as XLSX from "xlsx";
 import { useCms } from "@/lib/cmsContext";
+import { leadsApi } from "@/lib/apiClient";
 import { SOURCES, STAFF, STATUSES } from "@/lib/cmsData";
 import { fillTemplate, fmtT } from "@/lib/formatters";
 import { Icon } from "@/components/ui/Icons";
 import styles from "./LeadsView.module.css";
 
 export default function LeadsView({ onSelectLead }) {
-  const { state, updateState, createLead, toast } = useCms();
+  const { state, updateState, createLead, refreshDashboardAndLogs, toast } = useCms();
   const [filters, setFilters] = useState({
     q: "",
     status: "",
@@ -22,14 +22,15 @@ export default function LeadsView({ onSelectLead }) {
   const [selectedIds, setSelectedIds] = useState(new Set());
   const [addOpen, setAddOpen] = useState(false);
   const [bulkOpen, setBulkOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
 
   const [newLead, setNewLead] = useState({
     name: "",
     phone: "",
     email: "",
     source: SOURCES[0],
-    service: state.services[0]?.title || "",
-    area: state.areas[0]?.name || "",
+    service: state.services[0]?.title || "Nursing care at home",
+    area: state.areas[0]?.name || "Mumbai",
     message: "",
     nri: false,
   });
@@ -79,105 +80,87 @@ export default function LeadsView({ onSelectLead }) {
     });
   };
 
-  const exportLeads = (kind) => {
-    const list = selectedIds.size
-      ? state.leads.filter((l) => selectedIds.has(l.id))
-      : filteredLeads;
-    if (!list.length) {
+  const exportLeads = async (kind) => {
+    const count = selectedIds.size ? selectedIds.size : filteredLeads.length;
+    if (!count) {
       toast("Nothing to export. Adjust filters first.");
       return;
     }
-    const rows = list.map((l) => ({
-      Ref: l.ref,
-      Received: fmtT(l.created),
-      Name: l.name,
-      Phone: l.phone,
-      Email: l.email,
-      Service: l.service,
-      Area: l.area,
-      Source: l.source,
-      Status: l.status,
-      Owner: l.owner,
-      NRI: l.nri ? "Yes" : "No",
-      Message: l.message,
-    }));
-    const stamp = new Date().toISOString().slice(0, 10);
-    const filename = `imac-leads-${stamp}.${kind}`;
-
-    if (kind === "csv") {
-      const headers = Object.keys(rows[0]);
-      const csv =
-        "\uFEFF" +
-        [headers, ...rows.map((r) => headers.map((k) => r[k]))]
-          .map((row) => row.map((v) => `"${String(v ?? "").replace(/"/g, '""')}"`).join(","))
-          .join("\r\n");
-      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = filename;
-      a.click();
-      URL.revokeObjectURL(url);
-      toast(`Exported ${list.length} leads as CSV`);
-    } else {
-      const ws = XLSX.utils.json_to_sheet(rows);
-      ws["!cols"] = Object.keys(rows[0]).map((k) => ({
-        wch: k === "Message" ? 50 : k === "Email" ? 28 : 16,
-      }));
-      const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, "Leads");
-      XLSX.writeFile(wb, filename);
-      toast(`Exported ${list.length} leads as Excel`);
+    try {
+      await leadsApi.exportFile(
+        kind,
+        filters,
+        selectedIds.size ? [...selectedIds] : []
+      );
+      toast(`Exported ${count} leads as ${kind.toUpperCase()}`);
+    } catch (err) {
+      toast(err.message || "Export failed");
     }
   };
 
-  const handleBulkStatus = (nextStatus) => {
-    if (!nextStatus) return;
-    const t = new Date().toISOString();
-    updateState((prev) => ({
-      ...prev,
-      leads: prev.leads.map((l) =>
-        selectedIds.has(l.id) && l.status !== nextStatus
-          ? {
-              ...l,
-              status: nextStatus,
-              activity: [
-                ...l.activity,
-                { t, k: "st", x: `Status changed to ${nextStatus} (bulk)` },
-              ],
-            }
-          : l
-      ),
-    }));
-    toast(`${selectedIds.size} leads marked ${nextStatus}`);
+  const handleBulkStatus = async (nextStatus) => {
+    if (!nextStatus || !selectedIds.size) return;
+    setBusy(true);
+    try {
+      const ids = [...selectedIds];
+      await leadsApi.bulkStatus(ids, nextStatus);
+      const res = await leadsApi.list();
+      updateState((prev) => ({
+        ...prev,
+        leads: (res?.response || []).map((l) => ({ ...l, id: l.id || l._id })),
+      }));
+      await refreshDashboardAndLogs();
+      toast(`${ids.length} leads marked ${nextStatus}`);
+    } catch (err) {
+      toast(err.message || "Failed to update status");
+    } finally {
+      setBusy(false);
+    }
   };
 
-  const handleBulkOwner = (nextOwner) => {
-    if (!nextOwner) return;
-    updateState((prev) => ({
-      ...prev,
-      leads: prev.leads.map((l) =>
-        selectedIds.has(l.id) ? { ...l, owner: nextOwner } : l
-      ),
-    }));
-    toast(`${selectedIds.size} leads assigned to ${nextOwner}`);
+  const handleBulkOwner = async (nextOwner) => {
+    if (!nextOwner || !selectedIds.size) return;
+    setBusy(true);
+    try {
+      const ids = [...selectedIds];
+      await leadsApi.bulkAssign(ids, nextOwner);
+      updateState((prev) => ({
+        ...prev,
+        leads: prev.leads.map((l) =>
+          selectedIds.has(l.id) ? { ...l, owner: nextOwner } : l
+        ),
+      }));
+      await refreshDashboardAndLogs();
+      toast(`${ids.length} leads assigned to ${nextOwner}`);
+    } catch (err) {
+      toast(err.message || "Failed to assign leads");
+    } finally {
+      setBusy(false);
+    }
   };
 
-  const handleAddSubmit = (e) => {
+  const handleAddSubmit = async (e) => {
     e.preventDefault();
-    createLead(newLead);
-    setAddOpen(false);
-    setNewLead({
-      name: "",
-      phone: "",
-      email: "",
-      source: SOURCES[0],
-      service: state.services[0]?.title || "",
-      area: state.areas[0]?.name || "",
-      message: "",
-      nri: false,
-    });
-    toast("Lead added · automations logged");
+    setBusy(true);
+    try {
+      const created = await createLead(newLead);
+      setAddOpen(false);
+      setNewLead({
+        name: "",
+        phone: "",
+        email: "",
+        source: SOURCES[0],
+        service: state.services[0]?.title || "Nursing care at home",
+        area: state.areas[0]?.name || "Mumbai",
+        message: "",
+        nri: false,
+      });
+      toast(`${created?.ref || "Lead"} added · automations ran`);
+    } catch (err) {
+      toast(err.message || "Failed to create lead");
+    } finally {
+      setBusy(false);
+    }
   };
 
   const openBulkComposer = () => {
@@ -186,6 +169,31 @@ export default function LeadsView({ onSelectLead }) {
     setBulkSubject(firstTpl?.subject || "");
     setBulkBody(firstTpl?.body || "");
     setBulkOpen(true);
+  };
+
+  const handleBulkEmailSend = async () => {
+    if (!bulkSubject.trim() || !bulkBody.trim()) {
+      toast("Add a subject and message first.");
+      return;
+    }
+    setBusy(true);
+    try {
+      const ids = [...selectedIds];
+      await leadsApi.bulkEmail(ids, bulkSubject, bulkBody);
+      const res = await leadsApi.list();
+      updateState((prev) => ({
+        ...prev,
+        leads: (res?.response || []).map((l) => ({ ...l, id: l.id || l._id })),
+      }));
+      await refreshDashboardAndLogs();
+      setSelectedIds(new Set());
+      setBulkOpen(false);
+      toast(`${ids.length} emails processed`);
+    } catch (err) {
+      toast(err.message || "Failed to send bulk email");
+    } finally {
+      setBusy(false);
+    }
   };
 
   const bulkList = state.leads.filter((l) => selectedIds.has(l.id));
@@ -301,6 +309,7 @@ export default function LeadsView({ onSelectLead }) {
             <select
               className={`in ${styles.autoSelect}`}
               value=""
+              disabled={busy}
               onChange={(e) => handleBulkStatus(e.target.value)}
             >
               <option value="">Change status…</option>
@@ -311,6 +320,7 @@ export default function LeadsView({ onSelectLead }) {
             <select
               className={`in ${styles.autoSelect}`}
               value=""
+              disabled={busy}
               onChange={(e) => handleBulkOwner(e.target.value)}
             >
               <option value="">Assign to…</option>
@@ -318,7 +328,12 @@ export default function LeadsView({ onSelectLead }) {
                 <option key={s.name}>{s.name}</option>
               ))}
             </select>
-            <button type="button" className="btn s" onClick={openBulkComposer}>
+            <button
+              type="button"
+              className="btn s"
+              disabled={busy}
+              onClick={openBulkComposer}
+            >
               Email selected
             </button>
             <button
@@ -505,8 +520,8 @@ export default function LeadsView({ onSelectLead }) {
                 Family is based outside India (NRI)
               </label>
               <div className="row">
-                <button type="submit" className="btn p">
-                  Save lead
+                <button type="submit" className="btn p" disabled={busy}>
+                  {busy ? "Saving…" : "Save lead"}
                 </button>
               </div>
             </form>
@@ -583,36 +598,10 @@ export default function LeadsView({ onSelectLead }) {
                 <button
                   type="button"
                   className="btn p"
-                  onClick={() => {
-                    const t = new Date().toISOString();
-                    updateState((prev) => ({
-                      ...prev,
-                      leads: prev.leads.map((l) =>
-                        selectedIds.has(l.id)
-                          ? {
-                              ...l,
-                              activity: [
-                                ...l.activity,
-                                {
-                                  t,
-                                  k: "em",
-                                  x: `Email sent: "${fillTemplate(bulkSubject, l)}"`,
-                                },
-                              ],
-                            }
-                          : l
-                      ),
-                      log: [
-                        { t, k: "em", x: `Bulk email → ${bulkList.length} leads` },
-                        ...prev.log,
-                      ],
-                    }));
-                    setSelectedIds(new Set());
-                    setBulkOpen(false);
-                    toast(`${bulkList.length} emails queued (simulated)`);
-                  }}
+                  disabled={busy}
+                  onClick={handleBulkEmailSend}
                 >
-                  Send to {bulkList.length}
+                  {busy ? "Sending…" : `Send to ${bulkList.length}`}
                 </button>
               </div>
             </div>

@@ -1,7 +1,8 @@
 "use client";
 
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { useCms } from "@/lib/cmsContext";
+import { automationsApi, leadsApi } from "@/lib/apiClient";
 import { ago, fillTemplate } from "@/lib/formatters";
 import { Icon } from "@/components/ui/Icons";
 import styles from "./AutomationsView.module.css";
@@ -10,9 +11,10 @@ const VARS = ["first_name", "name", "phone", "service", "area", "ref", "source",
 const PROVIDERS = ["Interakt", "WATI", "Gupshup", "AiSensy", "Meta Cloud API"];
 
 export default function AutomationsView() {
-  const { state, updateState, createLead, toast } = useCms();
+  const { state, updateState, refreshDashboardAndLogs, toast } = useCms();
   const { auto, log, settings } = state;
   const focusedRef = useRef(null);
+  const [busy, setBusy] = useState(false);
 
   const demo = state.leads[0] || {
     name: "Anjali Deshmukh",
@@ -34,6 +36,28 @@ export default function AutomationsView() {
         [group]: { ...prev.auto[group], [key]: val },
       },
     }));
+  };
+
+  const persistAutomations = async (nextAuto, successMessage) => {
+    setBusy(true);
+    try {
+      const payload = {
+        leadEmail: nextAuto.leadEmail,
+        teamAlert: nextAuto.teamAlert,
+        whatsapp: nextAuto.whatsapp,
+        followUp: nextAuto.followUp,
+      };
+      const res = await automationsApi.update(payload);
+      if (res?.response) {
+        updateState((prev) => ({ ...prev, auto: res.response }));
+      }
+      await refreshDashboardAndLogs();
+      toast(successMessage || res?.message || "Automations saved");
+    } catch (err) {
+      toast(err.message || "Failed to save automations");
+    } finally {
+      setBusy(false);
+    }
   };
 
   const insertVar = (group, field, token) => {
@@ -72,27 +96,37 @@ export default function AutomationsView() {
     <label className={styles.switch} aria-label={`Toggle ${group}`}>
       <input
         type="checkbox"
-        checked={Boolean(auto[group].on)}
+        checked={Boolean(auto[group]?.on)}
         onChange={(e) => {
-          setAutoField(group, "on", e.target.checked);
-          toast(e.target.checked ? "Turned on" : "Turned off");
+          const checked = e.target.checked;
+          const nextAuto = {
+            ...auto,
+            [group]: { ...auto[group], on: checked },
+          };
+          updateState((prev) => ({ ...prev, auto: nextAuto }));
+          persistAutomations(nextAuto, checked ? "Turned on" : "Turned off");
         }}
       />
       <span />
     </label>
   );
 
-  const handleTestLead = () => {
-    const lead = createLead({
-      name: "Test Lead",
-      phone: "+91 90000 00000",
-      email: "test@example.com",
-      service: state.services[0]?.title || "Nursing care at home",
-      area: state.areas[0]?.name || "Thane",
-      source: "Website form",
-      message: "Test from automations screen",
-    });
-    toast(`${lead?.ref || "Test lead"} created · steps logged`);
+  const handleTestLead = async () => {
+    setBusy(true);
+    try {
+      const res = await automationsApi.testLead();
+      const leadsRes = await leadsApi.list();
+      updateState((prev) => ({
+        ...prev,
+        leads: (leadsRes?.response || []).map((l) => ({ ...l, id: l.id || l._id })),
+      }));
+      await refreshDashboardAndLogs();
+      toast(res?.message || `${res?.response?.ref || "Test lead"} created`);
+    } catch (err) {
+      toast(err.message || "Failed to send test lead");
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
@@ -122,7 +156,7 @@ export default function AutomationsView() {
                 data-group="leadEmail"
                 data-field="subject"
                 onFocus={(e) => (focusedRef.current = e.target)}
-                value={auto.leadEmail.subject}
+                value={auto.leadEmail?.subject || ""}
                 onChange={(e) => setAutoField("leadEmail", "subject", e.target.value)}
               />
             </label>
@@ -134,7 +168,7 @@ export default function AutomationsView() {
                 data-group="leadEmail"
                 data-field="body"
                 onFocus={(e) => (focusedRef.current = e.target)}
-                value={auto.leadEmail.body}
+                value={auto.leadEmail?.body || ""}
                 onChange={(e) => setAutoField("leadEmail", "body", e.target.value)}
               />
             </label>
@@ -144,7 +178,10 @@ export default function AutomationsView() {
                 Preview with {demo.name}
               </summary>
               <div className="msg-prev" style={{ marginTop: 8 }}>
-                {fillTemplate(`${auto.leadEmail.subject}\n\n${auto.leadEmail.body}`, demo)}
+                {fillTemplate(
+                  `${auto.leadEmail?.subject || ""}\n\n${auto.leadEmail?.body || ""}`,
+                  demo
+                )}
               </div>
             </details>
           </div>
@@ -165,7 +202,7 @@ export default function AutomationsView() {
                 Provider
                 <select
                   className="in"
-                  value={auto.whatsapp.provider}
+                  value={auto.whatsapp?.provider || "Interakt"}
                   onChange={(e) => setAutoField("whatsapp", "provider", e.target.value)}
                 >
                   {PROVIDERS.map((p) => (
@@ -177,7 +214,7 @@ export default function AutomationsView() {
                 Approved template name
                 <input
                   className="in"
-                  value={auto.whatsapp.template}
+                  value={auto.whatsapp?.template || ""}
                   onChange={(e) => setAutoField("whatsapp", "template", e.target.value)}
                 />
               </label>
@@ -187,7 +224,7 @@ export default function AutomationsView() {
               <input
                 className="in"
                 type="password"
-                value={auto.whatsapp.apiKey}
+                value={auto.whatsapp?.apiKey || ""}
                 placeholder="Paste key from provider dashboard"
                 onChange={(e) => setAutoField("whatsapp", "apiKey", e.target.value)}
               />
@@ -199,15 +236,15 @@ export default function AutomationsView() {
                 data-group="whatsapp"
                 data-field="body"
                 onFocus={(e) => (focusedRef.current = e.target)}
-                value={auto.whatsapp.body}
+                value={auto.whatsapp?.body || ""}
                 onChange={(e) => setAutoField("whatsapp", "body", e.target.value)}
               />
             </label>
             {renderVars("whatsapp", "body")}
-            <div className="wa-prev">{fillTemplate(auto.whatsapp.body, demo)}</div>
-            {!auto.whatsapp.apiKey ? (
+            <div className="wa-prev">{fillTemplate(auto.whatsapp?.body || "", demo)}</div>
+            {!auto.whatsapp?.apiKey ? (
               <div className="note">
-                No API key yet. Messages are logged in design mode until the provider is connected.
+                No API key yet. Messages are logged in simulation mode until the provider is connected.
               </div>
             ) : null}
           </div>
@@ -227,7 +264,7 @@ export default function AutomationsView() {
               Send to
               <input
                 className="in"
-                value={auto.teamAlert.to}
+                value={auto.teamAlert?.to || ""}
                 onChange={(e) => setAutoField("teamAlert", "to", e.target.value)}
               />
             </label>
@@ -235,7 +272,7 @@ export default function AutomationsView() {
               Subject
               <input
                 className="in"
-                value={auto.teamAlert.subject}
+                value={auto.teamAlert?.subject || ""}
                 onChange={(e) => setAutoField("teamAlert", "subject", e.target.value)}
               />
             </label>
@@ -244,7 +281,7 @@ export default function AutomationsView() {
               <textarea
                 className="in"
                 style={{ minHeight: 140 }}
-                value={auto.teamAlert.body}
+                value={auto.teamAlert?.body || ""}
                 onChange={(e) => setAutoField("teamAlert", "body", e.target.value)}
               />
             </label>
@@ -268,15 +305,17 @@ export default function AutomationsView() {
                 type="number"
                 min="1"
                 style={{ maxWidth: 130 }}
-                value={auto.followUp.hours}
-                onChange={(e) => setAutoField("followUp", "hours", Number(e.target.value) || 1)}
+                value={auto.followUp?.hours || 24}
+                onChange={(e) =>
+                  setAutoField("followUp", "hours", Number(e.target.value) || 1)
+                }
               />
             </label>
             <label className="f">
               Message
               <textarea
                 className="in"
-                value={auto.followUp.body}
+                value={auto.followUp?.body || ""}
                 onChange={(e) => setAutoField("followUp", "body", e.target.value)}
               />
             </label>
@@ -286,20 +325,30 @@ export default function AutomationsView() {
       </div>
 
       <div className="row">
-        <button type="button" className="btn p" onClick={() => toast("Automations saved")}>
-          Save automations
+        <button
+          type="button"
+          className="btn p"
+          disabled={busy}
+          onClick={() => persistAutomations(auto, "Automations saved")}
+        >
+          {busy ? "Saving…" : "Save automations"}
         </button>
-        <button type="button" className="btn" onClick={handleTestLead}>
+        <button
+          type="button"
+          className="btn"
+          disabled={busy}
+          onClick={handleTestLead}
+        >
           Send test lead
         </button>
         <span className="small muted">
-          A test lead runs every switched-on step and shows up in Leads CRM.
+          A test lead runs every switched-on step and shows up in Leads.
         </span>
       </div>
 
       <div className="card">
         <div className="card-h">
-          <h2>Message &amp; CMS log</h2>
+          <h2>Message log</h2>
           <span className="small muted">Last 20</span>
         </div>
         <div className="card-b">

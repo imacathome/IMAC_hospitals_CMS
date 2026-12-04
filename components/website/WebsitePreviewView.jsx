@@ -10,12 +10,13 @@ export default function WebsitePreviewView({ onNavigate }) {
   const { services, areas, posts, settings } = state;
 
   const [viewport, setViewport] = useState("desktop");
+  const [submitting, setSubmitting] = useState(false);
   const [form, setForm] = useState({
     name: "",
     phone: "",
     email: "",
-    service: services[0]?.title || "",
-    area: areas[0]?.name || "",
+    service: services[0]?.title || "Nursing care at home",
+    area: areas[0]?.name || "Mumbai",
     message: "",
     nri: false,
   });
@@ -26,23 +27,33 @@ export default function WebsitePreviewView({ onNavigate }) {
     (p) => p.status === "Published" || (p.status === "Scheduled" && p.date <= today)
   );
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    const lead = createLead({
-      ...form,
-      source: "Website form",
-    });
-    setForm({
-      name: "",
-      phone: "",
-      email: "",
-      service: services[0]?.title || "",
-      area: areas[0]?.name || "",
-      message: "",
-      nri: false,
-    });
-    setSubmittedRef(lead?.ref || "IMC-NEW");
-    toast(`${lead?.ref || "Lead"} landed in Leads`);
+    setSubmitting(true);
+    try {
+      const created = await createLead(
+        {
+          ...form,
+          source: "Website form",
+        },
+        { isPublic: true }
+      );
+      setForm({
+        name: "",
+        phone: "",
+        email: "",
+        service: services[0]?.title || "Nursing care at home",
+        area: areas[0]?.name || "Mumbai",
+        message: "",
+        nri: false,
+      });
+      setSubmittedRef(created?.ref || "IMC-NEW");
+      toast(`${created?.ref || "Lead"} landed in Leads`);
+    } catch (err) {
+      toast(err.message || "Failed to submit callback request");
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const vpClass =
@@ -190,8 +201,8 @@ export default function WebsitePreviewView({ onNavigate }) {
                   />
                   I&apos;m arranging care from outside India
                 </label>
-                <button type="submit" className="btn p">
-                  Get a call back
+                <button type="submit" className="btn p" disabled={submitting}>
+                  {submitting ? "Submitting…" : "Get a call back"}
                 </button>
                 {submittedRef ? (
                   <div className="small" style={{ color: "#1f9d6b", fontWeight: 500 }}>
@@ -229,7 +240,21 @@ export default function WebsitePreviewView({ onNavigate }) {
               <div className={styles.sCards}>
                 {publishedPosts.length ? (
                   publishedPosts.map((p) => (
-                    <div className={styles.sCard} key={p.id}>
+                    <div className={styles.sCard} key={p.id || p._id}>
+                      {p.coverImage ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={p.coverImage}
+                          alt={p.coverImageAlt || p.title}
+                          style={{
+                            width: "100%",
+                            height: 110,
+                            objectFit: "cover",
+                            borderRadius: 6,
+                            marginBottom: 6,
+                          }}
+                        />
+                      ) : null}
                       <div className="small" style={{ color: "#07A6BD", fontWeight: 500 }}>
                         {p.cat} · {fmtD(p.date)}
                       </div>

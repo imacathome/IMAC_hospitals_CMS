@@ -13,26 +13,13 @@ import TemplatesView from "@/components/templates/TemplatesView";
 import WebsitePreviewView from "@/components/website/WebsitePreviewView";
 import SettingsView from "@/components/settings/SettingsView";
 
-const AUTH_KEY = "imac-cms-auth";
 const VALID_VIEWS = new Set(ROUTES.map((r) => r.key));
 
 function CmsWorkspace({ initialSignedOut = false }) {
-  const { state, toast } = useCms();
-  const [signedIn, setSignedIn] = useState(null);
+  const { admin, authChecking, loadingData, signOut } = useCms();
   const [activeView, setActiveView] = useState("dashboard");
   const [selectedLeadId, setSelectedLeadId] = useState(null);
-
-  useEffect(() => {
-    if (initialSignedOut) {
-      setSignedIn(false);
-      return;
-    }
-    try {
-      setSignedIn(localStorage.getItem(AUTH_KEY) === "1");
-    } catch {
-      setSignedIn(false);
-    }
-  }, [initialSignedOut]);
+  const [forceSignInScreen, setForceSignInScreen] = useState(initialSignedOut);
 
   useEffect(() => {
     const syncFromHash = () => {
@@ -62,12 +49,7 @@ function CmsWorkspace({ initialSignedOut = false }) {
   };
 
   const handleSignInSuccess = () => {
-    try {
-      localStorage.setItem(AUTH_KEY, "1");
-    } catch {
-      // ignore
-    }
-    setSignedIn(true);
+    setForceSignInScreen(false);
     if (typeof window !== "undefined" && window.location.pathname.includes("/signin")) {
       window.location.href = "/#dashboard";
       return;
@@ -75,18 +57,12 @@ function CmsWorkspace({ initialSignedOut = false }) {
     navigate("dashboard");
   };
 
-  const handleSignOut = () => {
-    try {
-      localStorage.removeItem(AUTH_KEY);
-    } catch {
-      // ignore
-    }
+  const handleSignOut = async () => {
     setSelectedLeadId(null);
-    setSignedIn(false);
-    toast("Signed out");
+    await signOut();
   };
 
-  if (!state || signedIn === null) {
+  if (authChecking) {
     return (
       <div
         style={{
@@ -96,12 +72,12 @@ function CmsWorkspace({ initialSignedOut = false }) {
           color: "var(--muted)",
         }}
       >
-        Loading IMAC At Home Admin…
+        Connecting to IMAC At Home Backend…
       </div>
     );
   }
 
-  if (!signedIn) {
+  if (!admin || forceSignInScreen) {
     return <SignInView onSuccess={handleSignInSuccess} />;
   }
 
@@ -111,6 +87,10 @@ function CmsWorkspace({ initialSignedOut = false }) {
       onNavigate={navigate}
       onSignOut={handleSignOut}
     >
+      {loadingData ? (
+        <div className="note">Syncing latest data from backend…</div>
+      ) : null}
+
       {activeView === "dashboard" ? (
         <DashboardView
           onNavigate={navigate}

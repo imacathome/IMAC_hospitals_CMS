@@ -24,24 +24,53 @@ function BarList({ items }) {
 
 export default function DashboardView({ onNavigate, onSelectLead }) {
   const { state } = useCms();
-  const { leads, services, areas, log } = state;
+  const { leads, services, areas, log, dashboardSummary } = state;
 
+  const summary = dashboardSummary;
   const now = Date.now();
   const day = 86400000;
-  const in7 = leads.filter((l) => now - new Date(l.created).getTime() < 7 * day);
-  const prev7 = leads.filter((l) => {
-    const age = now - new Date(l.created).getTime();
-    return age >= 7 * day && age < 14 * day;
-  });
-  const conv = leads.filter((l) => l.status === "Converted").length;
-  const newLeads = leads.filter((l) => l.status === "New");
-  const pct = leads.length ? Math.round((conv / leads.length) * 100) : 0;
-  const delta = prev7.length
-    ? Math.round(((in7.length - prev7.length) / prev7.length) * 100)
-    : 0;
-  const bookedValue = leads
-    .filter((l) => l.status === "Converted")
-    .reduce((acc, l) => acc + (Number(l.value) || 0), 0);
+
+  const in7Count =
+    summary?.kpis?.leadsLast7Days ??
+    leads.filter((l) => now - new Date(l.created).getTime() < 7 * day).length;
+
+  const prev7Count =
+    summary?.kpis?.leadsPrev7Days ??
+    leads.filter((l) => {
+      const age = now - new Date(l.created).getTime();
+      return age >= 7 * day && age < 14 * day;
+    }).length;
+
+  const delta =
+    summary?.kpis?.deltaPct ??
+    (prev7Count ? Math.round(((in7Count - prev7Count) / prev7Count) * 100) : 0);
+
+  const newLeads =
+    summary?.newLeadsToCall || leads.filter((l) => l.status === "New");
+  const awaitingCount =
+    summary?.kpis?.awaitingFirstCall ??
+    leads.filter((l) => l.status === "New").length;
+
+  const oldestNew =
+    summary?.kpis?.oldestNewCreated ??
+    (newLeads.length
+      ? [...newLeads].sort((a, b) => new Date(a.created) - new Date(b.created))[0].created
+      : null);
+
+  const conv =
+    summary?.kpis?.convertedCount ??
+    leads.filter((l) => l.status === "Converted").length;
+  const totalLeads = summary?.kpis?.totalLeads ?? leads.length;
+  const pct =
+    summary?.kpis?.conversionRate ??
+    (totalLeads ? Math.round((conv / totalLeads) * 100) : 0);
+  const bookedValue =
+    summary?.kpis?.bookedValue ??
+    leads
+      .filter((l) => l.status === "Converted")
+      .reduce((acc, l) => acc + (Number(l.value) || 0), 0);
+
+  const toPairs = (arr) => (arr || []).map((x) => [x.label, x.count]);
 
   const groupCounts = (key, allowed) => {
     const map = {};
@@ -54,7 +83,38 @@ export default function DashboardView({ onNavigate, onSelectLead }) {
     return Object.entries(map).sort((a, b) => b[1] - a[1]);
   };
 
-  const funnel = STATUSES.map((s) => [s, leads.filter((l) => l.status === s).length]);
+  const funnel = summary?.pipeline
+    ? toPairs(summary.pipeline)
+    : STATUSES.map((s) => [s, leads.filter((l) => l.status === s).length]);
+
+  const byService = summary?.byService
+    ? toPairs(summary.byService)
+    : groupCounts(
+        "service",
+        services.map((s) => s.title)
+      );
+
+  const byArea = summary?.byArea
+    ? toPairs(summary.byArea)
+    : groupCounts(
+        "area",
+        areas.map((a) => a.name)
+      );
+
+  const bySource = summary?.bySource
+    ? toPairs(summary.bySource)
+    : groupCounts("source", [
+        "Website form",
+        "Google Ads",
+        "WhatsApp",
+        "Phone call",
+        "Meta Ads",
+        "Referral",
+      ]);
+
+  const recentFeed =
+    summary?.recentAutomationActivity ||
+    log.filter((e) => e.k !== "cms").slice(0, 7);
 
   const badgeMap = {
     em: "EM",
@@ -67,36 +127,29 @@ export default function DashboardView({ onNavigate, onSelectLead }) {
       <div className={styles.kpis}>
         <div className={`card ${styles.kpi}`}>
           <div className={styles.kpiLabel}>Leads, last 7 days</div>
-          <div className={`${styles.kpiValue} num`}>{in7.length}</div>
+          <div className={`${styles.kpiValue} num`}>{in7Count}</div>
           <div className={`${styles.kpiDelta} ${delta >= 0 ? styles.up : styles.dn}`}>
             {delta >= 0 ? "▲" : "▼"} {Math.abs(delta)}% vs previous 7 days
           </div>
         </div>
         <div className={`card ${styles.kpi}`}>
           <div className={styles.kpiLabel}>Awaiting first call</div>
-          <div className={`${styles.kpiValue} num`}>{newLeads.length}</div>
+          <div className={`${styles.kpiValue} num`}>{awaitingCount}</div>
           <div className={`${styles.kpiDelta} muted`}>
-            Oldest:{" "}
-            {newLeads.length
-              ? ago(
-                  [...newLeads].sort(
-                    (a, b) => new Date(a.created) - new Date(b.created)
-                  )[0].created
-                )
-              : "none"}
+            Oldest: {oldestNew ? ago(oldestNew) : "none"}
           </div>
         </div>
         <div className={`card ${styles.kpi}`}>
           <div className={styles.kpiLabel}>Conversion rate</div>
           <div className={`${styles.kpiValue} num`}>{pct}%</div>
           <div className={`${styles.kpiDelta} muted`}>
-            {conv} of {leads.length} leads converted
+            {conv} of {totalLeads} leads converted
           </div>
         </div>
         <div className={`card ${styles.kpi}`}>
           <div className={styles.kpiLabel}>Booked value (converted)</div>
           <div className={`${styles.kpiValue} num`}>
-            ₹{bookedValue.toLocaleString("en-IN")}
+            ₹{Number(bookedValue || 0).toLocaleString("en-IN")}
           </div>
           <div className={`${styles.kpiDelta} muted`}>From first package per case</div>
         </div>
@@ -124,22 +177,25 @@ export default function DashboardView({ onNavigate, onSelectLead }) {
               </thead>
               <tbody>
                 {newLeads.length ? (
-                  newLeads.slice(0, 6).map((l) => (
-                    <tr
-                      key={l.id}
-                      className="click"
-                      onClick={() => onSelectLead(l.id)}
-                    >
-                      <td>
-                        <div className="nm">{l.name}</div>
-                        <div className="small muted num">{l.phone}</div>
-                      </td>
-                      <td>{l.service}</td>
-                      <td>{l.area}</td>
-                      <td className="small">{ago(l.created)}</td>
-                      <td className="small">{l.owner}</td>
-                    </tr>
-                  ))
+                  newLeads.slice(0, 6).map((l) => {
+                    const lid = l.id || l._id;
+                    return (
+                      <tr
+                        key={lid}
+                        className="click"
+                        onClick={() => onSelectLead(lid)}
+                      >
+                        <td>
+                          <div className="nm">{l.name}</div>
+                          <div className="small muted num">{l.phone}</div>
+                        </td>
+                        <td>{l.service}</td>
+                        <td>{l.area}</td>
+                        <td className="small">{ago(l.created)}</td>
+                        <td className="small">{l.owner}</td>
+                      </tr>
+                    );
+                  })
                 ) : (
                   <tr>
                     <td colSpan={5} className="empty">
@@ -166,12 +222,7 @@ export default function DashboardView({ onNavigate, onSelectLead }) {
             <h2>Leads by service</h2>
           </div>
           <div className="card-b">
-            <BarList
-              items={groupCounts(
-                "service",
-                services.map((s) => s.title)
-              )}
-            />
+            <BarList items={byService} />
           </div>
         </div>
 
@@ -185,15 +236,19 @@ export default function DashboardView({ onNavigate, onSelectLead }) {
           </div>
           <div className="card-b">
             <div className="feed">
-              {log.filter((e) => e.k !== "cms").slice(0, 7).map((entry, idx) => (
-                <div className="it" key={`${entry.t}-${idx}`}>
-                  <span className={`ic ${entry.k}`}>{badgeMap[entry.k] || "•"}</span>
-                  <div>
-                    <div>{entry.x}</div>
-                    <div className="small muted">{ago(entry.t)}</div>
+              {recentFeed.length ? (
+                recentFeed.slice(0, 7).map((entry, idx) => (
+                  <div className="it" key={`${entry.t}-${idx}`}>
+                    <span className={`ic ${entry.k}`}>{badgeMap[entry.k] || "•"}</span>
+                    <div>
+                      <div>{entry.x}</div>
+                      <div className="small muted">{ago(entry.t)}</div>
+                    </div>
                   </div>
-                </div>
-              ))}
+                ))
+              ) : (
+                <div className="muted small">No activity yet.</div>
+              )}
             </div>
           </div>
         </div>
@@ -203,12 +258,7 @@ export default function DashboardView({ onNavigate, onSelectLead }) {
             <h2>Leads by area</h2>
           </div>
           <div className="card-b">
-            <BarList
-              items={groupCounts(
-                "area",
-                areas.map((a) => a.name)
-              )}
-            />
+            <BarList items={byArea} />
           </div>
         </div>
 
@@ -217,16 +267,7 @@ export default function DashboardView({ onNavigate, onSelectLead }) {
             <h2>Leads by source</h2>
           </div>
           <div className="card-b">
-            <BarList
-              items={groupCounts("source", [
-                "Website form",
-                "Google Ads",
-                "WhatsApp",
-                "Phone call",
-                "Meta Ads",
-                "Referral",
-              ])}
-            />
+            <BarList items={bySource} />
           </div>
         </div>
       </div>

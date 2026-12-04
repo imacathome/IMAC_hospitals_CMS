@@ -19,6 +19,7 @@ export default function AdminShell({ activeView, onNavigate, onSignOut, children
   const { state, activeStaff } = useCms();
   const [railOpen, setRailOpen] = useState(false);
 
+  const totalLeadsCount = state.leads.length;
   const newLeadsCount = state.leads.filter((l) => l.status === "New").length;
   const currentRoute = ROUTES.find((r) => r.key === activeView) || ROUTES[0];
   const sections = ["Manage", "Front end", "Account"];
@@ -68,8 +69,13 @@ export default function AdminShell({ activeView, onNavigate, onSignOut, children
                 >
                   <Icon name={r.icon} size={16} />
                   <span>{r.label}</span>
-                  {r.key === "leads" && newLeadsCount > 0 ? (
-                    <span className={`${styles.cnt} num`}>{newLeadsCount}</span>
+                  {r.key === "leads" && totalLeadsCount > 0 ? (
+                    <span
+                      className={`${styles.cnt} num`}
+                      title={`${newLeadsCount} new · ${totalLeadsCount} total`}
+                    >
+                      {totalLeadsCount}
+                    </span>
                   ) : null}
                 </button>
               ))}

@@ -1,51 +1,44 @@
 "use client";
 
 import { useState } from "react";
-import { STAFF } from "@/lib/cmsData";
 import { useCms } from "@/lib/cmsContext";
 import { Icon } from "@/components/ui/Icons";
 import styles from "./SignInView.module.css";
 
-const STAFF_EMAILS = {
-  "Kshitij N.": "kshitij@imacathome.co.in",
-  "Priya S.": "priya@imacathome.co.in",
-  "Rahul M.": "rahul@imacathome.co.in",
-};
+const DEFAULT_ADMIN_EMAIL = "kshitij@imacathome.co.in";
+const DEFAULT_ADMIN_PASS = "imac@2026";
 
 export default function SignInView({ onSuccess }) {
-  const { state, updateState, toast } = useCms();
-  const [email, setEmail] = useState("kshitij@imacathome.co.in");
-  const [password, setPassword] = useState("imac@2026");
+  const { state, signIn } = useCms();
+  const [email, setEmail] = useState(DEFAULT_ADMIN_EMAIL);
+  const [password, setPassword] = useState(DEFAULT_ADMIN_PASS);
   const [showPassword, setShowPassword] = useState(false);
   const [remember, setRemember] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [forgotNotice, setForgotNotice] = useState(false);
 
-  const completeSignIn = (staffMember) => {
-    updateState((prev) => ({
-      ...prev,
-      settings: {
-        ...prev.settings,
-        activeStaff: staffMember.name,
-      },
-    }));
-    toast(`Welcome back, ${staffMember.name}`);
-    onSuccess(staffMember.name);
-  };
-
-  const handleSubmit = (e) => {
-    e.preventDefault();
+  const performLogin = async (loginEmail, loginPassword) => {
     setError("");
-    const trimmedEmail = email.trim().toLowerCase();
-    if (!trimmedEmail || !password.trim()) {
+    if (!loginEmail.trim() || !loginPassword.trim()) {
       setError("Enter both your work email and password.");
       return;
     }
 
-    const matched =
-      STAFF.find((s) => STAFF_EMAILS[s.name]?.toLowerCase() === trimmedEmail) ||
-      STAFF[0];
-    completeSignIn(matched);
+    setSubmitting(true);
+    try {
+      const admin = await signIn(loginEmail.trim(), loginPassword);
+      if (onSuccess) onSuccess(admin);
+    } catch (err) {
+      setError(err.message || "Unable to sign in. Please check your credentials.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    performLogin(email, password);
   };
 
   return (
@@ -93,7 +86,7 @@ export default function SignInView({ onSuccess }) {
         <div className={styles.heroFoot}>
           <span>{state?.settings?.phone || "+91 74997 86044"}</span>
           <span>{state?.settings?.inbox || "info@imacathome.co.in"}</span>
-          <span>Prototype · No backend API</span>
+          <span>Connected to IMAC Backend API</span>
         </div>
       </section>
 
@@ -113,10 +106,11 @@ export default function SignInView({ onSuccess }) {
                 className="in"
                 type="email"
                 autoComplete="email"
-                placeholder="name@imacathome.co.in"
+                placeholder="kshitij@imacathome.co.in"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
+                disabled={submitting}
               />
             </label>
 
@@ -131,6 +125,7 @@ export default function SignInView({ onSuccess }) {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   required
+                  disabled={submitting}
                 />
                 <button
                   type="button"
@@ -163,38 +158,45 @@ export default function SignInView({ onSuccess }) {
 
             {forgotNotice ? (
               <div className="note">
-                Design preview mode: any password works for the team emails below, or use a quick sign-in card.
+                Admin credentials are configured via <code>ADMIN_EMAIL</code> and{" "}
+                <code>ADMIN_PASSWORD</code> in the backend environment.
               </div>
             ) : null}
 
-            <button type="submit" className={`btn p ${styles.submitBtn}`}>
+            <button
+              type="submit"
+              className={`btn p ${styles.submitBtn}`}
+              disabled={submitting}
+            >
               <Icon name="lock" size={14} />
-              Sign in to Console
+              {submitting ? "Signing in…" : "Sign in to Console"}
             </button>
           </form>
 
-          <div className={styles.divider}>or quick sign-in as team member</div>
+          <div className={styles.divider}>primary admin account</div>
 
           <div className={styles.demoList}>
-            {STAFF.map((member) => (
-              <button
-                key={member.name}
-                type="button"
-                className={styles.demoBtn}
-                onClick={() => completeSignIn(member)}
-              >
-                <span className={styles.demoAvatar}>{member.initials}</span>
-                <div className={styles.demoMeta}>
-                  <div className={styles.demoName}>{member.name}</div>
-                  <div className={styles.demoRole}>
-                    {member.role} · {STAFF_EMAILS[member.name]}
-                  </div>
+            <button
+              type="button"
+              className={styles.demoBtn}
+              disabled={submitting}
+              onClick={() => {
+                setEmail(DEFAULT_ADMIN_EMAIL);
+                setPassword(DEFAULT_ADMIN_PASS);
+                performLogin(DEFAULT_ADMIN_EMAIL, DEFAULT_ADMIN_PASS);
+              }}
+            >
+              <span className={styles.demoAvatar}>KN</span>
+              <div className={styles.demoMeta}>
+                <div className={styles.demoName}>Kshitij N.</div>
+                <div className={styles.demoRole}>
+                  Admin · {DEFAULT_ADMIN_EMAIL}
                 </div>
-                <span className="small" style={{ color: "var(--teal)", fontWeight: 500 }}>
-                  Enter →
-                </span>
-              </button>
-            ))}
+              </div>
+              <span className="small" style={{ color: "var(--teal)", fontWeight: 500 }}>
+                {submitting ? "…" : "Sign in →"}
+              </span>
+            </button>
           </div>
         </div>
       </section>
