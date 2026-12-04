@@ -22,6 +22,7 @@ function BarList({ items }) {
   );
 }
 
+
 export default function DashboardView({ onNavigate, onSelectLead }) {
   const { state } = useCms();
   const { leads, services, areas, log, dashboardSummary } = state;
@@ -90,27 +91,27 @@ export default function DashboardView({ onNavigate, onSelectLead }) {
   const byService = summary?.byService
     ? toPairs(summary.byService)
     : groupCounts(
-        "service",
-        services.map((s) => s.title)
-      );
+      "service",
+      services.map((s) => s.title)
+    );
 
   const byArea = summary?.byArea
     ? toPairs(summary.byArea)
     : groupCounts(
-        "area",
-        areas.map((a) => a.name)
-      );
+      "area",
+      areas.map((a) => a.name)
+    );
 
   const bySource = summary?.bySource
     ? toPairs(summary.bySource)
     : groupCounts("source", [
-        "Website form",
-        "Google Ads",
-        "WhatsApp",
-        "Phone call",
-        "Meta Ads",
-        "Referral",
-      ]);
+      "Website form",
+      "Google Ads",
+      "WhatsApp",
+      "Phone call",
+      "Meta Ads",
+      "Referral",
+    ]);
 
   const recentFeed =
     summary?.recentAutomationActivity ||
