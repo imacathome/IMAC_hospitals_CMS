@@ -9,8 +9,12 @@ import {
   cmsApi,
   dashboardApi,
   getAccessToken,
+  getRefreshToken,
+  isTokenExpired,
   leadsApi,
+  refreshAccessToken,
   setAccessToken,
+  setRefreshToken,
   setUnauthorizedHandler,
 } from "./apiClient";
 
@@ -76,6 +80,7 @@ export function CmsProvider({ children }) {
 
   const handleForcedSignOut = useCallback(() => {
     setAccessToken(null);
+    setRefreshToken(null);
     setAdmin(null);
     setState(EMPTY_STATE);
   }, []);
@@ -136,11 +141,26 @@ export function CmsProvider({ children }) {
   useEffect(() => {
     let active = true;
     const checkSession = async () => {
-      const token = getAccessToken();
+      let token = getAccessToken();
       if (!token) {
         if (active) setAuthChecking(false);
         return;
       }
+
+      if (isTokenExpired(token)) {
+        const refreshed = getRefreshToken() ? await refreshAccessToken() : null;
+        if (!refreshed) {
+          setAccessToken(null);
+          setRefreshToken(null);
+          if (active) {
+            setAdmin(null);
+            setAuthChecking(false);
+          }
+          return;
+        }
+        token = refreshed;
+      }
+
       try {
         const res = await authApi.me();
         if (active && res?.response) {
@@ -148,6 +168,7 @@ export function CmsProvider({ children }) {
         }
       } catch {
         setAccessToken(null);
+        setRefreshToken(null);
         if (active) setAdmin(null);
       } finally {
         if (active) setAuthChecking(false);
@@ -171,6 +192,9 @@ export function CmsProvider({ children }) {
       if (res?.accessToken) {
         setAccessToken(res.accessToken);
       }
+      if (res?.refreshToken) {
+        setRefreshToken(res.refreshToken);
+      }
       setAdmin(res.admin);
       toast(`Welcome back, ${res.admin?.name || "Admin"}`);
       return res.admin;
@@ -185,6 +209,7 @@ export function CmsProvider({ children }) {
       // ignore network error during logout
     }
     setAccessToken(null);
+    setRefreshToken(null);
     setAdmin(null);
     setState(EMPTY_STATE);
     toast("Signed out");
