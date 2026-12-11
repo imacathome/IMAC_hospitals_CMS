@@ -149,7 +149,7 @@ export default function BlogCmsView() {
       metaT: p.metaT || "",
       metaD: p.metaD || "",
       cat: p.cat || "Guides",
-      area: p.area || state.areas[0]?.name || "Mumbai",
+      area: p.area || state.areas[0]?.name || "Western Mumbai",
       date: p.date || new Date().toISOString().slice(0, 10),
       color: p.color || "#2F4164",
       coverImage: p.coverImage || "",
@@ -183,7 +183,7 @@ export default function BlogCmsView() {
       cat: "Guides",
       status: "Draft",
       date: new Date().toISOString().slice(0, 10),
-      area: state.areas[0]?.name || "Mumbai",
+      area: state.areas[0]?.name || "Western Mumbai",
       author: activeStaff.name,
       authorProfile: {
         name: activeStaff.name,
@@ -326,7 +326,7 @@ export default function BlogCmsView() {
       [/^##\s/m.test(post.body || ""), "Uses at least one H2 subheading"],
       [words >= 600, "600+ words of body text"],
       [
-        /\]\(/.test(post.body || "") || /74997/.test(post.body || ""),
+        /\]\(/.test(post.body || "") || /7499\s?786\s?044|74997/.test(post.body || ""),
         "Links to a service page or has a call CTA",
       ],
     ];

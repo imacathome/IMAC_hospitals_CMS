@@ -9,9 +9,9 @@ export const ROUTES = [
   { key: "dashboard", label: "Dashboard", icon: "dash", section: "Manage" },
   { key: "leads", label: "Leads", icon: "leads", section: "Manage" },
   { key: "blog", label: "Blog", icon: "blog", section: "Manage" },
+  { key: "testimonials", label: "Testimonials", icon: "quote", section: "Manage" },
   { key: "automations", label: "Automations", icon: "auto", section: "Manage" },
   { key: "templates", label: "Email templates", icon: "tpl", section: "Manage" },
-  { key: "website", label: "Website preview", icon: "site", section: "Front end" },
   { key: "settings", label: "Settings", icon: "set", section: "Account" },
 ];
 
@@ -22,7 +22,7 @@ export default function AdminShell({ activeView, onNavigate, onSignOut, children
   const totalLeadsCount = state.leads.length;
   const newLeadsCount = state.leads.filter((l) => l.status === "New").length;
   const currentRoute = ROUTES.find((r) => r.key === activeView) || ROUTES[0];
-  const sections = ["Manage", "Front end", "Account"];
+  const sections = ["Manage", "Account"];
 
   return (
     <div className={styles.app}>
@@ -59,9 +59,8 @@ export default function AdminShell({ activeView, onNavigate, onSignOut, children
                 <button
                   key={r.key}
                   type="button"
-                  className={`${styles.navItem} ${
-                    activeView === r.key ? styles.navItemOn : ""
-                  }`}
+                  className={`${styles.navItem} ${activeView === r.key ? styles.navItemOn : ""
+                    }`}
                   onClick={() => {
                     onNavigate(r.key);
                     setRailOpen(false);
@@ -112,7 +111,7 @@ export default function AdminShell({ activeView, onNavigate, onSignOut, children
           <h1>{currentRoute.label}</h1>
           <div className={styles.sp} />
           <span className={styles.proto}>
-            Prototype · sample data · no real messages sent
+            Live Backend Connected
           </span>
           <div
             className={styles.avatar}

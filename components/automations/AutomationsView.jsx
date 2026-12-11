@@ -21,7 +21,7 @@ export default function AutomationsView() {
     phone: "+91 98200 00000",
     email: "a@example.com",
     service: state.services[0]?.title || "Nursing care at home",
-    area: state.areas[0]?.name || "Thane",
+    area: state.areas[0]?.name || "Western Mumbai",
     ref: "IMC-1109",
     source: "Website form",
     message: "",

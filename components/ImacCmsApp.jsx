@@ -6,11 +6,11 @@ import AdminShell, { ROUTES } from "@/components/layout/AdminShell";
 import SignInView from "@/components/auth/SignInView";
 import DashboardView from "@/components/dashboard/DashboardView";
 import BlogCmsView from "@/components/blog/BlogCmsView";
+import TestimonialsCmsView from "@/components/testimonials/TestimonialsCmsView";
 import LeadsView from "@/components/leads/LeadsView";
 import LeadDrawer from "@/components/leads/LeadDrawer";
 import AutomationsView from "@/components/automations/AutomationsView";
 import TemplatesView from "@/components/templates/TemplatesView";
-import WebsitePreviewView from "@/components/website/WebsitePreviewView";
 import SettingsView from "@/components/settings/SettingsView";
 
 const VALID_VIEWS = new Set(ROUTES.map((r) => r.key));
@@ -101,11 +101,9 @@ function CmsWorkspace({ initialSignedOut = false }) {
         <LeadsView onSelectLead={(id) => setSelectedLeadId(id)} />
       ) : null}
       {activeView === "blog" ? <BlogCmsView /> : null}
+      {activeView === "testimonials" ? <TestimonialsCmsView /> : null}
       {activeView === "automations" ? <AutomationsView /> : null}
       {activeView === "templates" ? <TemplatesView /> : null}
-      {activeView === "website" ? (
-        <WebsitePreviewView onNavigate={navigate} />
-      ) : null}
       {activeView === "settings" ? (
         <SettingsView onSignOut={handleSignOut} />
       ) : null}

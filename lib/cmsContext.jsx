@@ -32,7 +32,9 @@ function normalizeList(arr) {
 const EMPTY_STATE = {
   services: [],
   areas: [],
+  pages: [],
   posts: [],
+  testimonials: [],
   leads: [],
   templates: [],
   auto: {
@@ -46,10 +48,10 @@ const EMPTY_STATE = {
     siteTitle: "IMAC At Home",
     domain: "imacathome.co.in",
     inbox: "info@imacathome.co.in",
-    phone: "+91 74997 86044",
-    wa: "+91 74997 86044",
+    phone: "+91 7499 786 044",
+    wa: "+91 7499 786 044",
     hours: "8 am – 10 pm, all days",
-    address: "Mumbai (service area: Mumbai, Thane, Andheri, Navi Mumbai, Panvel)",
+    address: "Mumbai (service area: Western Mumbai, Central Mumbai, Navi Mumbai)",
     theme: "light",
     activeStaff: "Kshitij N.",
   },
@@ -99,7 +101,9 @@ export function CmsProvider({ children }) {
         blogsRes,
         servicesRes,
         areasRes,
+        pagesRes,
         templatesRes,
+        testimonialsRes,
         autoRes,
         settingsRes,
         logsRes,
@@ -109,7 +113,9 @@ export function CmsProvider({ children }) {
         blogsApi.list(),
         cmsApi.listServices(),
         cmsApi.listAreas(),
+        cmsApi.listPages(),
         cmsApi.listTemplates(),
+        cmsApi.listTestimonials(),
         automationsApi.get(),
         cmsApi.getSettings(),
         cmsApi.getLogs(30),
@@ -122,7 +128,9 @@ export function CmsProvider({ children }) {
         posts: normalizeList(blogsRes?.response),
         services: normalizeList(servicesRes?.response),
         areas: normalizeList(areasRes?.response),
+        pages: normalizeList(pagesRes?.response),
         templates: normalizeList(templatesRes?.response),
+        testimonials: normalizeList(testimonialsRes?.response),
         auto: autoRes?.response || prev.auto,
         settings: {
           ...prev.settings,
@@ -268,11 +276,11 @@ export function CmsProvider({ children }) {
 
   const activeStaffObj = admin
     ? {
-        name: admin.name,
-        initials: admin.initials || "KN",
-        role: admin.role || "Admin",
-        access: admin.access || "Full CMS, automations, leads & exports",
-      }
+      name: admin.name,
+      initials: admin.initials || "KN",
+      role: admin.role || "Admin",
+      access: admin.access || "Full CMS, automations, leads & exports",
+    }
     : STAFF[0];
 
   return (

@@ -56,7 +56,7 @@ export default function SignInView({ onSuccess }) {
 
         <div className={styles.heroBody}>
           <span className={styles.badge}>
-            <Icon name="shield" size={13} /> Mumbai · Thane · Navi Mumbai
+            <Icon name="shield" size={13} /> Western Mumbai · Central Mumbai · Navi Mumbai
           </span>
           <h2 className={styles.heroTitle}>
             Manage patient leads, editorial SEO, and automated care outreach in one place.
@@ -84,7 +84,7 @@ export default function SignInView({ onSuccess }) {
         </div>
 
         <div className={styles.heroFoot}>
-          <span>{state?.settings?.phone || "+91 74997 86044"}</span>
+          <span>{state?.settings?.phone || "+91 7499 786 044"}</span>
           <span>{state?.settings?.inbox || "info@imacathome.co.in"}</span>
           <span>Connected to IMAC Backend API</span>
         </div>

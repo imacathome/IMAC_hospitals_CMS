@@ -30,7 +30,7 @@ export default function LeadsView({ onSelectLead }) {
     email: "",
     source: SOURCES[0],
     service: state.services[0]?.title || "Nursing care at home",
-    area: state.areas[0]?.name || "Mumbai",
+    area: state.areas[0]?.name || "Western Mumbai",
     message: "",
     nri: false,
   });
@@ -151,7 +151,7 @@ export default function LeadsView({ onSelectLead }) {
         email: "",
         source: SOURCES[0],
         service: state.services[0]?.title || "Nursing care at home",
-        area: state.areas[0]?.name || "Mumbai",
+        area: state.areas[0]?.name || "Western Mumbai",
         message: "",
         nri: false,
       });
@@ -362,6 +362,7 @@ export default function LeadsView({ onSelectLead }) {
                 <th>Lead</th>
                 <th>Service</th>
                 <th>Area</th>
+                <th>Message</th>
                 <th>Source</th>
                 <th>Status</th>
                 <th>Owner</th>
@@ -396,6 +397,13 @@ export default function LeadsView({ onSelectLead }) {
                     </td>
                     <td>{l.service}</td>
                     <td>{l.area}</td>
+                    <td
+                      className="small muted"
+                      title={l.message || ""}
+                      style={{ maxWidth: 220, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}
+                    >
+                      {l.message || "—"}
+                    </td>
                     <td className="small">{l.source}</td>
                     <td>
                       <span className={`pill st-${l.status}`}>{l.status}</span>
@@ -406,7 +414,7 @@ export default function LeadsView({ onSelectLead }) {
                 ))
               ) : (
                 <tr>
-                  <td colSpan={9} className="empty">
+                  <td colSpan={10} className="empty">
                     No leads match these filters. Clear a filter to see more.
                   </td>
                 </tr>
@@ -504,9 +512,10 @@ export default function LeadsView({ onSelectLead }) {
                 </label>
               </div>
               <label className="f">
-                Notes
+                Message
                 <textarea
                   className="in"
+                  placeholder="Patient care needs, preferred timing, or enquiry details..."
                   value={newLead.message}
                   onChange={(e) => setNewLead((d) => ({ ...d, message: e.target.value }))}
                 />

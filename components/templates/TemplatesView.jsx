@@ -16,7 +16,7 @@ export default function TemplatesView() {
     phone: "+91 98200 00000",
     email: "anjali@example.com",
     service: "Nursing care at home",
-    area: "Thane",
+    area: "Western Mumbai",
     ref: "IMC-1109",
     source: "Website form",
     message: "",

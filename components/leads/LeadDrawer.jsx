@@ -17,6 +17,7 @@ export default function LeadDrawer({ leadId, onClose }) {
   const [owner, setOwner] = useState("");
   const [service, setService] = useState("");
   const [value, setValue] = useState(0);
+  const [message, setMessage] = useState("");
   const [note, setNote] = useState("");
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -35,6 +36,7 @@ export default function LeadDrawer({ leadId, onClose }) {
     setOwner(lead.owner);
     setService(lead.service);
     setValue(lead.value || 0);
+    setMessage(lead.message || "");
     setNote("");
     setConfirmDelete(false);
     setTplId("");
@@ -66,6 +68,7 @@ export default function LeadDrawer({ leadId, onClose }) {
         owner,
         service,
         value: Number(value) || 0,
+        message: message.trim(),
         note: note.trim(),
       });
       if (res?.response) replaceLeadInState(res.response);
@@ -269,7 +272,18 @@ export default function LeadDrawer({ leadId, onClose }) {
               </div>
 
               <label className="f">
-                Add a note
+                Enquiry message
+                <textarea
+                  className="in"
+                  style={{ minHeight: 70 }}
+                  value={message}
+                  placeholder="Patient requirements or enquiry message..."
+                  onChange={(e) => setMessage(e.target.value)}
+                />
+              </label>
+
+              <label className="f">
+                Add activity note
                 <textarea
                   className="in"
                   value={note}
