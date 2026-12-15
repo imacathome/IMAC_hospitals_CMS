@@ -5,13 +5,10 @@ import { useCms } from "@/lib/cmsContext";
 import { Icon } from "@/components/ui/Icons";
 import styles from "./SignInView.module.css";
 
-const DEFAULT_ADMIN_EMAIL = "kshitij@imacathome.co.in";
-const DEFAULT_ADMIN_PASS = "imac@2026";
-
 export default function SignInView({ onSuccess }) {
   const { state, signIn } = useCms();
-  const [email, setEmail] = useState(DEFAULT_ADMIN_EMAIL);
-  const [password, setPassword] = useState(DEFAULT_ADMIN_PASS);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [remember, setRemember] = useState(true);
   const [submitting, setSubmitting] = useState(false);
@@ -106,7 +103,7 @@ export default function SignInView({ onSuccess }) {
                 className="in"
                 type="email"
                 autoComplete="email"
-                placeholder="kshitij@imacathome.co.in"
+                placeholder="name@imacathome.co.in"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
@@ -158,8 +155,8 @@ export default function SignInView({ onSuccess }) {
 
             {forgotNotice ? (
               <div className="note">
-                Admin credentials are configured via <code>ADMIN_EMAIL</code> and{" "}
-                <code>ADMIN_PASSWORD</code> in the backend environment.
+                Accounts are provisioned by the Super User (no public sign-up). Contact{" "}
+                <code>kshitij@imacathome.co.in</code> to reset your temporary password.
               </div>
             ) : null}
 
@@ -172,32 +169,6 @@ export default function SignInView({ onSuccess }) {
               {submitting ? "Signing in…" : "Sign in to Console"}
             </button>
           </form>
-
-          <div className={styles.divider}>primary admin account</div>
-
-          <div className={styles.demoList}>
-            <button
-              type="button"
-              className={styles.demoBtn}
-              disabled={submitting}
-              onClick={() => {
-                setEmail(DEFAULT_ADMIN_EMAIL);
-                setPassword(DEFAULT_ADMIN_PASS);
-                performLogin(DEFAULT_ADMIN_EMAIL, DEFAULT_ADMIN_PASS);
-              }}
-            >
-              <span className={styles.demoAvatar}>KN</span>
-              <div className={styles.demoMeta}>
-                <div className={styles.demoName}>Kshitij N.</div>
-                <div className={styles.demoRole}>
-                  Admin · {DEFAULT_ADMIN_EMAIL}
-                </div>
-              </div>
-              <span className="small" style={{ color: "var(--teal)", fontWeight: 500 }}>
-                {submitting ? "…" : "Sign in →"}
-              </span>
-            </button>
-          </div>
         </div>
       </section>
     </div>

@@ -3,14 +3,23 @@
 import { useState } from "react";
 import { useCms } from "@/lib/cmsContext";
 import { cmsApi } from "@/lib/apiClient";
-import { STAFF } from "@/lib/cmsData";
 import { Icon } from "@/components/ui/Icons";
 import styles from "./SettingsView.module.css";
 
 export default function SettingsView({ onSignOut }) {
-  const { state, updateState, toast, activeStaff } = useCms();
+  const {
+    user,
+    state,
+    updateState,
+    refreshDashboardAndLogs,
+    toast,
+    can,
+    setPasswordModalOpen,
+  } = useCms();
   const { settings } = state;
   const [busy, setBusy] = useState(false);
+
+  const canModifySettings = can("settings", "modify");
 
   const setField = (key, val) => {
     updateState((prev) => ({
@@ -20,6 +29,7 @@ export default function SettingsView({ onSignOut }) {
   };
 
   const saveSettingsToBackend = async (patch = {}) => {
+    if (!canModifySettings) return;
     setBusy(true);
     try {
       const payload = {
@@ -38,6 +48,7 @@ export default function SettingsView({ onSignOut }) {
           settings: { ...prev.settings, ...res.response },
         }));
       }
+      await refreshDashboardAndLogs();
       toast(res?.message || "Business details saved");
     } catch (err) {
       toast(err.message || "Failed to save settings");
@@ -50,64 +61,70 @@ export default function SettingsView({ onSignOut }) {
 
   return (
     <div className="grid2" style={{ alignItems: "start" }}>
-      <div className="card">
-        <div className="card-h">
-          <h2>Business details</h2>
-        </div>
-        <div className="card-b col">
-          <label className="f">
-            Lead inbox (sends and receives)
-            <input
-              className="in"
-              value={settings.inbox || ""}
-              onChange={(e) => setField("inbox", e.target.value)}
-            />
-          </label>
-          <label className="f">
-            Phone on website
-            <input
-              className="in"
-              value={settings.phone || ""}
-              onChange={(e) => setField("phone", e.target.value)}
-            />
-          </label>
-          <label className="f">
-            WhatsApp number
-            <input
-              className="in"
-              value={settings.wa || ""}
-              onChange={(e) => setField("wa", e.target.value)}
-            />
-          </label>
-          <label className="f">
-            Working hours
-            <input
-              className="in"
-              value={settings.hours || ""}
-              onChange={(e) => setField("hours", e.target.value)}
-            />
-          </label>
-          <label className="f">
-            Address / service area
-            <textarea
-              className="in"
-              style={{ minHeight: 64 }}
-              value={settings.address || ""}
-              onChange={(e) => setField("address", e.target.value)}
-            />
-          </label>
-          <div className="small muted">
-            Changes here update the website header, footer and outgoing emails.
+      <div className="col" style={{ gap: 16 }}>
+        <div className="card">
+          <div className="card-h">
+            <h2>Business details</h2>
           </div>
-          <div>
-            <button
-              type="button"
-              className="btn p"
-              disabled={busy}
-              onClick={() => saveSettingsToBackend()}
-            >
-              {busy ? "Saving…" : "Save details"}
-            </button>
+          <div className="card-b col">
+            <label className="f">
+              Lead inbox (sends and receives)
+              <input
+                className="in"
+                value={settings.inbox || ""}
+                disabled={!canModifySettings}
+                onChange={(e) => setField("inbox", e.target.value)}
+              />
+            </label>
+            <label className="f">
+              Phone on website
+              <input
+                className="in"
+                value={settings.phone || ""}
+                disabled={!canModifySettings}
+                onChange={(e) => setField("phone", e.target.value)}
+              />
+            </label>
+            <label className="f">
+              WhatsApp number
+              <input
+                className="in"
+                value={settings.wa || ""}
+                disabled={!canModifySettings}
+                onChange={(e) => setField("wa", e.target.value)}
+              />
+            </label>
+            <label className="f">
+              Working hours
+              <input
+                className="in"
+                value={settings.hours || ""}
+                disabled={!canModifySettings}
+                onChange={(e) => setField("hours", e.target.value)}
+              />
+            </label>
+            <label className="f">
+              Address / service area
+              <textarea
+                className="in"
+                style={{ minHeight: 64 }}
+                value={settings.address || ""}
+                disabled={!canModifySettings}
+                onChange={(e) => setField("address", e.target.value)}
+              />
+            </label>
+            {canModifySettings ? (
+              <div>
+                <button
+                  type="button"
+                  className="btn p"
+                  disabled={busy}
+                  onClick={() => saveSettingsToBackend()}
+                >
+                  {busy ? "Saving…" : "Save details"}
+                </button>
+              </div>
+            ) : null}
           </div>
         </div>
       </div>
@@ -132,11 +149,6 @@ export default function SettingsView({ onSignOut }) {
                 </div>
               ))}
             </div>
-            <div>
-              <div className="small muted">Typeface</div>
-              <div className={styles.typeSample}>Poppins</div>
-              <div className="small muted">400 body · 500 labels · 600 headings</div>
-            </div>
             <div className={styles.themeRow}>
               <div>
                 <div style={{ fontWeight: 500, fontSize: 13 }}>Console theme</div>
@@ -145,7 +157,7 @@ export default function SettingsView({ onSignOut }) {
               <button
                 type="button"
                 className="btn s"
-                disabled={busy}
+                disabled={busy || !canModifySettings}
                 onClick={() => {
                   const next = isDark ? "light" : "dark";
                   setField("theme", next);
@@ -161,36 +173,21 @@ export default function SettingsView({ onSignOut }) {
 
         <div className="card">
           <div className="card-h">
-            <h2>Team</h2>
+            <h2>Your Account</h2>
             <span className="sp" />
+            <button type="button" className="btn s" onClick={() => setPasswordModalOpen(true)}>
+              <Icon name="lock" size={14} /> Change password
+            </button>
             <button type="button" className="btn s" onClick={onSignOut}>
               <Icon name="logout" size={14} /> Sign out
             </button>
           </div>
-          <div className="tbl-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Name</th>
-                  <th>Role</th>
-                  <th>Can do</th>
-                </tr>
-              </thead>
-              <tbody>
-                {STAFF.map((member) => (
-                  <tr key={member.name}>
-                    <td>
-                      {member.name}{" "}
-                      {activeStaff.name === member.name ? (
-                        <span className="tag teal">Signed in</span>
-                      ) : null}
-                    </td>
-                    <td>{member.role}</td>
-                    <td className="small muted">{member.access}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <div className="card-b col">
+            <div>
+              <strong>{user?.name}</strong>{" "}
+              <span className="tag teal">{user?.role?.replace("_", " ")}</span>
+            </div>
+            <div className="small muted">{user?.email}</div>
           </div>
         </div>
       </div>

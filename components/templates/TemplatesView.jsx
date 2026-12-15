@@ -8,7 +8,10 @@ import { Icon } from "@/components/ui/Icons";
 import styles from "./TemplatesView.module.css";
 
 export default function TemplatesView() {
-  const { state, updateState, toast } = useCms();
+  const { state, updateState, toast, can } = useCms();
+  const canWrite = can("templates", "write");
+  const canModify = can("templates", "modify");
+  const canDelete = can("templates", "delete");
   const [busy, setBusy] = useState(false);
 
   const sampleLead = state.leads[0] || {
@@ -94,14 +97,16 @@ export default function TemplatesView() {
           Used from a lead&apos;s &quot;Send email&quot; tab and bulk email
         </span>
         <span className="sp" />
-        <button
-          type="button"
-          className="btn p s"
-          disabled={busy}
-          onClick={addTemplate}
-        >
-          <Icon name="plus" size={14} /> New template
-        </button>
+        {canWrite ? (
+          <button
+            type="button"
+            className="btn p s"
+            disabled={busy}
+            onClick={addTemplate}
+          >
+            <Icon name="plus" size={14} /> New template
+          </button>
+        ) : null}
       </div>
 
       <div className={`card-b ${styles.templateList}`}>
@@ -146,31 +151,35 @@ export default function TemplatesView() {
                 </div>
               </details>
 
-              <div className="row" style={{ justifyContent: "flex-end" }}>
-                <button
-                  type="button"
-                  className="btn s danger"
-                  disabled={busy}
-                  onClick={() => handleDelete(tid)}
-                >
-                  Delete
-                </button>
-              </div>
+              {canDelete ? (
+                <div className="row" style={{ justifyContent: "flex-end" }}>
+                  <button
+                    type="button"
+                    className="btn s danger"
+                    disabled={busy}
+                    onClick={() => handleDelete(tid)}
+                  >
+                    Delete
+                  </button>
+                </div>
+              ) : null}
             </div>
           );
         })}
       </div>
 
-      <div className={`card-b ${styles.footerBar}`}>
-        <button
-          type="button"
-          className="btn p"
-          disabled={busy}
-          onClick={handleSaveAll}
-        >
-          {busy ? "Saving…" : "Save templates"}
-        </button>
-      </div>
+      {canModify ? (
+        <div className={`card-b ${styles.footerBar}`}>
+          <button
+            type="button"
+            className="btn p"
+            disabled={busy}
+            onClick={handleSaveAll}
+          >
+            {busy ? "Saving…" : "Save templates"}
+          </button>
+        </div>
+      ) : null}
     </div>
   );
 }

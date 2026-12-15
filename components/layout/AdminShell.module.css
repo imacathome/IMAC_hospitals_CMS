@@ -158,7 +158,8 @@
   flex-direction: column;
 }
 
-.top {
+.top,
+.topbar {
   position: sticky;
   top: 0;
   z-index: 15;
@@ -170,7 +171,8 @@
   padding: 12px 20px;
 }
 
-.top h1 {
+.top h1,
+.pageTitle {
   font-size: 18px;
   font-weight: 600;
 }
@@ -179,7 +181,8 @@
   flex: 1;
 }
 
-.menuBtn {
+.menuBtn,
+.burger {
   display: none;
 }
 
@@ -193,7 +196,8 @@
   white-space: nowrap;
 }
 
-.avatar {
+.avatar,
+.staffDot {
   width: 32px;
   height: 32px;
   border-radius: 50%;
@@ -206,7 +210,18 @@
   flex: none;
 }
 
-.view {
+.staffBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.view,
+.content {
   padding: 22px 20px 40px;
   display: flex;
   flex-direction: column;
@@ -237,13 +252,16 @@
   .railClose {
     display: inline-flex;
   }
-  .top {
+  .top,
+  .topbar {
     padding: 10px 14px;
   }
-  .menuBtn {
+  .menuBtn,
+  .burger {
     display: inline-flex;
   }
-  .view {
+  .view,
+  .content {
     padding: 16px 14px 36px;
   }
   .proto {

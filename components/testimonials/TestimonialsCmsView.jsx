@@ -37,7 +37,10 @@ const DEFAULT_SECTION_META = {
 };
 
 export default function TestimonialsCmsView() {
-  const { state, updateState, refreshDashboardAndLogs, toast } = useCms();
+  const { state, updateState, refreshDashboardAndLogs, toast, can } = useCms();
+  const canWrite = can("testimonials", "write");
+  const canModify = can("testimonials", "modify");
+  const canDelete = can("testimonials", "delete");
   const [filterStatus, setFilterStatus] = useState("All");
   const [editing, setEditing] = useState(null);
   const [isNew, setIsNew] = useState(false);
@@ -300,11 +303,13 @@ export default function TestimonialsCmsView() {
                 }
               />
             </label>
-            <div className="row" style={{ justifyContent: "flex-end" }}>
-              <button type="submit" className="btn s" disabled={busy}>
-                Save section settings
-              </button>
-            </div>
+            {canModify ? (
+              <div className="row" style={{ justifyContent: "flex-end" }}>
+                <button type="submit" className="btn s" disabled={busy}>
+                  Save section settings
+                </button>
+              </div>
+            ) : null}
           </div>
         </form>
       ) : null}
@@ -330,10 +335,12 @@ export default function TestimonialsCmsView() {
               </button>
             ))}
           </div>
-          <button type="button" className="btn p s" onClick={openNew}>
-            <Icon name="plus" size={14} />
-            Add testimonial
-          </button>
+          {canWrite ? (
+            <button type="button" className="btn p s" onClick={openNew}>
+              <Icon name="plus" size={14} />
+              Add testimonial
+            </button>
+          ) : null}
         </div>
 
         {editing ? (
@@ -511,30 +518,36 @@ export default function TestimonialsCmsView() {
                   </p>
 
                   <div className="row" style={{ justifyContent: "flex-end", gap: 8 }}>
-                    <button
-                      type="button"
-                      className="btn s"
-                      disabled={busy}
-                      onClick={() => toggleStatus(item)}
-                    >
-                      {item.status === "Published" ? "Move to Draft" : "Publish"}
-                    </button>
-                    <button
-                      type="button"
-                      className="btn s"
-                      disabled={busy}
-                      onClick={() => openEdit(item)}
-                    >
-                      Edit
-                    </button>
-                    <button
-                      type="button"
-                      className="btn s danger"
-                      disabled={busy}
-                      onClick={() => handleDelete(id)}
-                    >
-                      Delete
-                    </button>
+                    {canModify ? (
+                      <>
+                        <button
+                          type="button"
+                          className="btn s"
+                          disabled={busy}
+                          onClick={() => toggleStatus(item)}
+                        >
+                          {item.status === "Published" ? "Move to Draft" : "Publish"}
+                        </button>
+                        <button
+                          type="button"
+                          className="btn s"
+                          disabled={busy}
+                          onClick={() => openEdit(item)}
+                        >
+                          Edit
+                        </button>
+                      </>
+                    ) : null}
+                    {canDelete ? (
+                      <button
+                        type="button"
+                        className="btn s danger"
+                        disabled={busy}
+                        onClick={() => handleDelete(id)}
+                      >
+                        Delete
+                      </button>
+                    ) : null}
                   </div>
                 </div>
               );

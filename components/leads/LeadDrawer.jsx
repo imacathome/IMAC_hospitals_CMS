@@ -9,8 +9,21 @@ import { Icon } from "@/components/ui/Icons";
 import styles from "./LeadDrawer.module.css";
 
 export default function LeadDrawer({ leadId, onClose }) {
-  const { state, updateState, refreshDashboardAndLogs, toast } = useCms();
+  const {
+    user,
+    state,
+    updateState,
+    refreshDashboardAndLogs,
+    toast,
+    can,
+    isCommentOnlyEmployee,
+  } = useCms();
+
   const lead = state.leads.find((l) => l.id === leadId || l._id === leadId);
+
+  const canModifyLead = can("leads", "modify");
+  const canDeleteLead = can("leads", "delete");
+  const canCommentLead = can("leads", "comment");
 
   const [tab, setTab] = useState("overview");
   const [status, setStatus] = useState("");
@@ -22,6 +35,10 @@ export default function LeadDrawer({ leadId, onClose }) {
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [busy, setBusy] = useState(false);
 
+  const [commentText, setCommentText] = useState("");
+  const [editingCommentId, setEditingCommentId] = useState(null);
+  const [editingCommentText, setEditingCommentText] = useState("");
+
   const [tplId, setTplId] = useState("");
   const [emailTo, setEmailTo] = useState("");
   const [emailSubject, setEmailSubject] = useState("");
@@ -31,24 +48,30 @@ export default function LeadDrawer({ leadId, onClose }) {
 
   useEffect(() => {
     if (!lead) return;
-    setTab("overview");
+    setTab(isCommentOnlyEmployee ? "comments" : "overview");
     setStatus(lead.status);
     setOwner(lead.owner);
     setService(lead.service);
     setValue(lead.value || 0);
     setMessage(lead.message || "");
     setNote("");
+    setCommentText("");
+    setEditingCommentId(null);
+    setEditingCommentText("");
     setConfirmDelete(false);
     setTplId("");
     setEmailTo(lead.email || "");
     setEmailSubject("");
     setEmailBody("");
     setWaBody(fillTemplate(state.auto.whatsapp?.body || "", lead));
-  }, [leadId, lead?.id, state.auto.whatsapp?.body]);
+  }, [leadId, lead?.id, isCommentOnlyEmployee, state.auto.whatsapp?.body]);
 
   if (!lead) return null;
 
   const targetId = lead._id || lead.id;
+  const ownerOptions = state.users?.length
+    ? state.users.filter((u) => u.isActive !== false).map((u) => u.name)
+    : STAFF.map((s) => s.name);
 
   const replaceLeadInState = (updated) => {
     const normalized = { ...updated, id: updated.id || updated._id };
@@ -61,6 +84,7 @@ export default function LeadDrawer({ leadId, onClose }) {
   };
 
   const handleSaveOverview = async () => {
+    if (!canModifyLead) return;
     setBusy(true);
     try {
       const res = await leadsApi.update(targetId, {
@@ -83,6 +107,7 @@ export default function LeadDrawer({ leadId, onClose }) {
   };
 
   const handleDelete = async () => {
+    if (!canDeleteLead) return;
     setBusy(true);
     try {
       await leadsApi.remove(targetId);
@@ -95,6 +120,55 @@ export default function LeadDrawer({ leadId, onClose }) {
       onClose();
     } catch (err) {
       toast(err.message || "Failed to delete lead");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleAddComment = async (e) => {
+    e.preventDefault();
+    if (!commentText.trim()) return;
+    setBusy(true);
+    try {
+      const res = await leadsApi.addComment(targetId, commentText.trim());
+      if (res?.response) replaceLeadInState(res.response);
+      setCommentText("");
+      await refreshDashboardAndLogs();
+      toast("Comment added");
+    } catch (err) {
+      toast(err.message || "Failed to add comment");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleSaveCommentEdit = async (commentId) => {
+    if (!editingCommentText.trim()) return;
+    setBusy(true);
+    try {
+      const res = await leadsApi.updateComment(targetId, commentId, editingCommentText.trim());
+      if (res?.response) replaceLeadInState(res.response);
+      setEditingCommentId(null);
+      setEditingCommentText("");
+      await refreshDashboardAndLogs();
+      toast("Comment updated");
+    } catch (err) {
+      toast(err.message || "Failed to update comment");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleDeleteComment = async (commentId) => {
+    if (!canDeleteLead) return;
+    setBusy(true);
+    try {
+      const res = await leadsApi.deleteComment(targetId, commentId);
+      if (res?.response) replaceLeadInState(res.response);
+      await refreshDashboardAndLogs();
+      toast("Comment deleted");
+    } catch (err) {
+      toast(err.message || "Failed to delete comment");
     } finally {
       setBusy(false);
     }
@@ -151,6 +225,20 @@ export default function LeadDrawer({ leadId, onClose }) {
     }
   };
 
+  const tabs = [
+    ["overview", "Overview"],
+    ["comments", `Comments (${(lead.comments || []).length})`],
+    ...(canModifyLead
+      ? [
+          ["email", "Send email"],
+          ["whatsapp", "WhatsApp"],
+        ]
+      : []),
+    ["activity", "Activity"],
+  ];
+
+  const comments = [...(lead.comments || [])].reverse();
+
   return (
     <>
       <div className="scrim" onClick={onClose} />
@@ -179,12 +267,7 @@ export default function LeadDrawer({ leadId, onClose }) {
         </div>
 
         <div className="tabs">
-          {[
-            ["overview", "Overview"],
-            ["email", "Send email"],
-            ["whatsapp", "WhatsApp"],
-            ["activity", "Activity"],
-          ].map(([key, label]) => (
+          {tabs.map(([key, label]) => (
             <button
               key={key}
               type="button"
@@ -218,132 +301,270 @@ export default function LeadDrawer({ leadId, onClose }) {
                 <dd>{lead.email || "—"}</dd>
                 <dt>Source</dt>
                 <dd>{lead.source}</dd>
+                <dt>Owner</dt>
+                <dd>{lead.owner || "—"}</dd>
                 <dt>Message</dt>
                 <dd>{lead.message || "—"}</dd>
               </dl>
 
-              <div className="grid2">
-                <label className="f">
-                  Status
-                  <select
-                    className="in"
-                    value={status}
-                    onChange={(e) => setStatus(e.target.value)}
-                  >
-                    {STATUSES.map((s) => (
-                      <option key={s}>{s}</option>
-                    ))}
-                  </select>
-                </label>
-                <label className="f">
-                  Owner
-                  <select
-                    className="in"
-                    value={owner}
-                    onChange={(e) => setOwner(e.target.value)}
-                  >
-                    {STAFF.map((s) => (
-                      <option key={s.name}>{s.name}</option>
-                    ))}
-                  </select>
-                </label>
-                <label className="f">
-                  Service
-                  <select
-                    className="in"
-                    value={service}
-                    onChange={(e) => setService(e.target.value)}
-                  >
-                    {state.services.map((s) => (
-                      <option key={s.id}>{s.title}</option>
-                    ))}
-                  </select>
-                </label>
-                <label className="f">
-                  Package value (₹)
-                  <input
-                    className="in num"
-                    type="number"
-                    min="0"
-                    value={value}
-                    onChange={(e) => setValue(e.target.value)}
-                  />
-                </label>
-              </div>
-
-              <label className="f">
-                Enquiry message
-                <textarea
-                  className="in"
-                  style={{ minHeight: 70 }}
-                  value={message}
-                  placeholder="Patient requirements or enquiry message..."
-                  onChange={(e) => setMessage(e.target.value)}
-                />
-              </label>
-
-              <label className="f">
-                Add activity note
-                <textarea
-                  className="in"
-                  value={note}
-                  placeholder="e.g. Called, family wants night shift from Monday."
-                  onChange={(e) => setNote(e.target.value)}
-                />
-              </label>
-
-              <div className="row">
-                <button
-                  type="button"
-                  className="btn p"
-                  disabled={busy}
-                  onClick={handleSaveOverview}
-                >
-                  {busy ? "Saving…" : "Save changes"}
-                </button>
-                <button type="button" className="btn" onClick={() => setTab("email")}>
-                  Send email
-                </button>
-                <button type="button" className="btn" onClick={() => setTab("whatsapp")}>
-                  Send WhatsApp
-                </button>
-                <span className="sp" style={{ flex: 1 }} />
-                <button
-                  type="button"
-                  className="btn s danger"
-                  disabled={busy}
-                  onClick={() => setConfirmDelete(true)}
-                >
-                  Delete lead
-                </button>
-              </div>
-
-              {confirmDelete ? (
-                <div className="note">
-                  Delete {lead.name} permanently? This cannot be undone.
-                  <div className="row" style={{ marginTop: 8 }}>
-                    <button
-                      type="button"
-                      className="btn s danger"
-                      disabled={busy}
-                      onClick={handleDelete}
-                    >
-                      Delete
-                    </button>
-                    <button
-                      type="button"
-                      className="btn s"
-                      onClick={() => setConfirmDelete(false)}
-                    >
-                      Keep
-                    </button>
+              {canModifyLead ? (
+                <>
+                  <div className="grid2">
+                    <label className="f">
+                      Status
+                      <select
+                        className="in"
+                        value={status}
+                        onChange={(e) => setStatus(e.target.value)}
+                      >
+                        {STATUSES.map((s) => (
+                          <option key={s}>{s}</option>
+                        ))}
+                      </select>
+                    </label>
+                    <label className="f">
+                      Owner
+                      <select
+                        className="in"
+                        value={owner}
+                        onChange={(e) => setOwner(e.target.value)}
+                      >
+                        {ownerOptions.map((name) => (
+                          <option key={name}>{name}</option>
+                        ))}
+                      </select>
+                    </label>
+                    <label className="f">
+                      Service
+                      <select
+                        className="in"
+                        value={service}
+                        onChange={(e) => setService(e.target.value)}
+                      >
+                        {state.services.map((s) => (
+                          <option key={s.id}>{s.title}</option>
+                        ))}
+                      </select>
+                    </label>
+                    <label className="f">
+                      Package value (₹)
+                      <input
+                        className="in num"
+                        type="number"
+                        min="0"
+                        value={value}
+                        onChange={(e) => setValue(e.target.value)}
+                      />
+                    </label>
                   </div>
+
+                  <label className="f">
+                    Enquiry message
+                    <textarea
+                      className="in"
+                      style={{ minHeight: 70 }}
+                      value={message}
+                      placeholder="Patient requirements or enquiry message..."
+                      onChange={(e) => setMessage(e.target.value)}
+                    />
+                  </label>
+
+                  <label className="f">
+                    Add activity note
+                    <textarea
+                      className="in"
+                      value={note}
+                      placeholder="e.g. Called, family wants night shift from Monday."
+                      onChange={(e) => setNote(e.target.value)}
+                    />
+                  </label>
+
+                  <div className="row">
+                    <button
+                      type="button"
+                      className="btn p"
+                      disabled={busy}
+                      onClick={handleSaveOverview}
+                    >
+                      {busy ? "Saving…" : "Save changes"}
+                    </button>
+                    <button type="button" className="btn" onClick={() => setTab("email")}>
+                      Send email
+                    </button>
+                    <button type="button" className="btn" onClick={() => setTab("whatsapp")}>
+                      Send WhatsApp
+                    </button>
+                    <span className="sp" style={{ flex: 1 }} />
+                    {canDeleteLead ? (
+                      <button
+                        type="button"
+                        className="btn s danger"
+                        disabled={busy}
+                        onClick={() => setConfirmDelete(true)}
+                      >
+                        Delete lead
+                      </button>
+                    ) : null}
+                  </div>
+
+                  {confirmDelete && canDeleteLead ? (
+                    <div className="note">
+                      Delete {lead.name} permanently? This cannot be undone.
+                      <div className="row" style={{ marginTop: 8 }}>
+                        <button
+                          type="button"
+                          className="btn s danger"
+                          disabled={busy}
+                          onClick={handleDelete}
+                        >
+                          Delete
+                        </button>
+                        <button
+                          type="button"
+                          className="btn s"
+                          onClick={() => setConfirmDelete(false)}
+                        >
+                          Keep
+                        </button>
+                      </div>
+                    </div>
+                  ) : null}
+                </>
+              ) : (
+                <div className="note">
+                  Your role has read-only access to lead details. Switch to the{" "}
+                  <button
+                    type="button"
+                    className="btn xs"
+                    onClick={() => setTab("comments")}
+                  >
+                    Comments
+                  </button>{" "}
+                  tab to add or update your lead comments.
                 </div>
-              ) : null}
+              )}
             </>
           ) : null}
 
-          {tab === "email" ? (
+          {tab === "comments" ? (
+            <>
+              {canCommentLead ? (
+                <form onSubmit={handleAddComment} className="col" style={{ marginBottom: 16 }}>
+                  <label className="f">
+                    Add lead comment
+                    <textarea
+                      className="in"
+                      style={{ minHeight: 82 }}
+                      placeholder="e.g. Spoke with daughter; patient prefers female nurse from Monday."
+                      value={commentText}
+                      onChange={(e) => setCommentText(e.target.value)}
+                      required
+                      disabled={busy}
+                    />
+                  </label>
+                  <div className="row">
+                    <button type="submit" className="btn p" disabled={busy || !commentText.trim()}>
+                      {busy ? "Saving…" : "Post comment"}
+                    </button>
+                  </div>
+                </form>
+              ) : null}
+
+              <div className="col" style={{ gap: 10 }}>
+                {comments.length ? (
+                  comments.map((c) => {
+                    const cid = c._id || c.id;
+                    const canEditThis =
+                      canCommentLead &&
+                      (user?.role !== "employee" || c.authorId === user?.id);
+                    const isEditingThis = editingCommentId === cid;
+
+                    return (
+                      <div
+                        key={cid}
+                        className="card card-b"
+                        style={{ background: "var(--surface-2)", gap: 8 }}
+                      >
+                        <div className="row" style={{ justifyContent: "space-between", gap: 8 }}>
+                          <div>
+                            <strong>{c.authorName}</strong>{" "}
+                            <span className="tag">{c.authorRole?.replace("_", " ")}</span>
+                          </div>
+                          <span className="small muted num">
+                            {fmtT(c.createdAt)}
+                            {c.isEdited ? " (edited)" : ""}
+                          </span>
+                        </div>
+
+                        {isEditingThis ? (
+                          <div className="col" style={{ gap: 8 }}>
+                            <textarea
+                              className="in"
+                              value={editingCommentText}
+                              onChange={(e) => setEditingCommentText(e.target.value)}
+                              disabled={busy}
+                            />
+                            <div className="row">
+                              <button
+                                type="button"
+                                className="btn s p"
+                                disabled={busy}
+                                onClick={() => handleSaveCommentEdit(cid)}
+                              >
+                                Save
+                              </button>
+                              <button
+                                type="button"
+                                className="btn s"
+                                onClick={() => {
+                                  setEditingCommentId(null);
+                                  setEditingCommentText("");
+                                }}
+                              >
+                                Cancel
+                              </button>
+                            </div>
+                          </div>
+                        ) : (
+                          <>
+                            <div style={{ whiteSpace: "pre-wrap", fontSize: 13.5 }}>{c.text}</div>
+                            <div className="row" style={{ justifyContent: "flex-end", gap: 6 }}>
+                              {canEditThis ? (
+                                <button
+                                  type="button"
+                                  className="btn xs"
+                                  onClick={() => {
+                                    setEditingCommentId(cid);
+                                    setEditingCommentText(c.text);
+                                  }}
+                                >
+                                  Edit comment
+                                </button>
+                              ) : null}
+                              {canDeleteLead ? (
+                                <button
+                                  type="button"
+                                  className="btn xs danger"
+                                  disabled={busy}
+                                  onClick={() => handleDeleteComment(cid)}
+                                >
+                                  Delete
+                                </button>
+                              ) : null}
+                            </div>
+                          </>
+                        )}
+                      </div>
+                    );
+                  })
+                ) : (
+                  <div className="small muted">No comments added for this lead yet.</div>
+                )}
+              </div>
+            </>
+          ) : null}
+
+          {tab === "email" && canModifyLead ? (
             <>
               <label className="f">
                 Template
@@ -401,7 +622,7 @@ export default function LeadDrawer({ leadId, onClose }) {
             </>
           ) : null}
 
-          {tab === "whatsapp" ? (
+          {tab === "whatsapp" && canModifyLead ? (
             <>
               <div className="small muted">
                 Sent through {state.auto.whatsapp.provider} WhatsApp Business API to{" "}

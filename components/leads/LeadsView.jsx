@@ -9,7 +9,18 @@ import { Icon } from "@/components/ui/Icons";
 import styles from "./LeadsView.module.css";
 
 export default function LeadsView({ onSelectLead }) {
-  const { state, updateState, createLead, refreshDashboardAndLogs, toast } = useCms();
+  const {
+    state,
+    updateState,
+    createLead,
+    refreshDashboardAndLogs,
+    toast,
+    can,
+    isCommentOnlyEmployee,
+  } = useCms();
+  const canCreateLead = can("leads", "write");
+  const canModifyLead = can("leads", "modify");
+  const canExportLead = can("leads", "read") && !isCommentOnlyEmployee;
   const [filters, setFilters] = useState({
     q: "",
     status: "",
@@ -209,15 +220,21 @@ export default function LeadsView({ onSelectLead }) {
             {filteredLeads.length} of {state.leads.length}
           </span>
           <span className="sp" />
-          <button type="button" className="btn s" onClick={() => setAddOpen(true)}>
-            <Icon name="plus" size={14} /> Add lead
-          </button>
-          <button type="button" className="btn s" onClick={() => exportLeads("csv")}>
-            <Icon name="dl" size={14} /> CSV
-          </button>
-          <button type="button" className="btn s p" onClick={() => exportLeads("xlsx")}>
-            <Icon name="dl" size={14} /> Excel
-          </button>
+          {canCreateLead ? (
+            <button type="button" className="btn s" onClick={() => setAddOpen(true)}>
+              <Icon name="plus" size={14} /> Add lead
+            </button>
+          ) : null}
+          {canExportLead ? (
+            <>
+              <button type="button" className="btn s" onClick={() => exportLeads("csv")}>
+                <Icon name="dl" size={14} /> CSV
+              </button>
+              <button type="button" className="btn s p" onClick={() => exportLeads("xlsx")}>
+                <Icon name="dl" size={14} /> Excel
+              </button>
+            </>
+          ) : null}
         </div>
 
         <div className="chips">
@@ -301,7 +318,7 @@ export default function LeadsView({ onSelectLead }) {
           </label>
         </div>
 
-        {selectedIds.size > 0 ? (
+        {canModifyLead && selectedIds.size > 0 ? (
           <div className={`row ${styles.bulkBar}`}>
             <span className="small">
               <b className="num">{selectedIds.size}</b> selected
@@ -350,14 +367,16 @@ export default function LeadsView({ onSelectLead }) {
           <table>
             <thead>
               <tr>
-                <th>
-                  <input
-                    type="checkbox"
-                    checked={allChecked}
-                    onChange={(e) => toggleSelectAll(e.target.checked)}
-                    aria-label="Select all"
-                  />
-                </th>
+                {canModifyLead ? (
+                  <th>
+                    <input
+                      type="checkbox"
+                      checked={allChecked}
+                      onChange={(e) => toggleSelectAll(e.target.checked)}
+                      aria-label="Select all"
+                    />
+                  </th>
+                ) : null}
                 <th>Ref</th>
                 <th>Lead</th>
                 <th>Service</th>
@@ -380,14 +399,16 @@ export default function LeadsView({ onSelectLead }) {
                       onSelectLead(l.id);
                     }}
                   >
-                    <td>
-                      <input
-                        type="checkbox"
-                        checked={selectedIds.has(l.id)}
-                        onChange={(e) => toggleSelect(l.id, e.target.checked)}
-                        aria-label={`Select ${l.name}`}
-                      />
-                    </td>
+                    {canModifyLead ? (
+                      <td>
+                        <input
+                          type="checkbox"
+                          checked={selectedIds.has(l.id)}
+                          onChange={(e) => toggleSelect(l.id, e.target.checked)}
+                          aria-label={`Select ${l.name}`}
+                        />
+                      </td>
+                    ) : null}
                     <td className="small num muted">{l.ref}</td>
                     <td>
                       <div className="nm">
@@ -414,7 +435,7 @@ export default function LeadsView({ onSelectLead }) {
                 ))
               ) : (
                 <tr>
-                  <td colSpan={10} className="empty">
+                  <td colSpan={canModifyLead ? 10 : 9} className="empty">
                     No leads match these filters. Clear a filter to see more.
                   </td>
                 </tr>

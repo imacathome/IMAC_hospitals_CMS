@@ -106,10 +106,14 @@ function getInitials(name) {
 }
 
 export default function BlogCmsView() {
-  const { state, updateState, refreshDashboardAndLogs, toast, activeStaff } = useCms();
+  const { state, updateState, refreshDashboardAndLogs, toast, activeStaff, can } = useCms();
+  const canWriteBlog = can("blog", "write");
+  const canModifyBlog = can("blog", "modify");
+  const canDeleteBlog = can("blog", "delete");
   const [filterStatus, setFilterStatus] = useState("");
   const [editingPost, setEditingPost] = useState(null);
   const [isNewPost, setIsNewPost] = useState(false);
+  const canSaveBlog = isNewPost ? canWriteBlog : canModifyBlog;
   const [previewMode, setPreviewMode] = useState(false);
   const [slugTouched, setSlugTouched] = useState(false);
   const [deleteConfirm, setDeleteConfirm] = useState(false);
@@ -473,22 +477,26 @@ export default function BlogCmsView() {
           </button>
           <span className="sp" style={{ flex: 1 }} />
           {savedStamp ? <span className="small muted">{savedStamp}</span> : null}
-          <button
-            type="button"
-            className="btn"
-            disabled={busy}
-            onClick={() => handleSaveStatus("Draft")}
-          >
-            Save draft
-          </button>
-          <button
-            type="button"
-            className="btn p"
-            disabled={busy}
-            onClick={() => handleSaveStatus("Published")}
-          >
-            {busy ? "Saving…" : "Publish"}
-          </button>
+          {canSaveBlog ? (
+            <>
+              <button
+                type="button"
+                className="btn"
+                disabled={busy}
+                onClick={() => handleSaveStatus("Draft")}
+              >
+                Save draft
+              </button>
+              <button
+                type="button"
+                className="btn p"
+                disabled={busy}
+                onClick={() => handleSaveStatus("Published")}
+              >
+                {busy ? "Saving…" : "Publish"}
+              </button>
+            </>
+          ) : null}
         </div>
 
         <div className={styles.editor}>
@@ -1051,37 +1059,39 @@ export default function BlogCmsView() {
                 </select>
               </label>
 
-              {deleteConfirm ? (
-                <div className="note">
-                  Delete this post permanently?
-                  <div className="row" style={{ marginTop: 8 }}>
-                    <button
-                      type="button"
-                      className="btn s danger"
-                      disabled={busy}
-                      onClick={handleDelete}
-                    >
-                      Delete
-                    </button>
-                    <button
-                      type="button"
-                      className="btn s"
-                      onClick={() => setDeleteConfirm(false)}
-                    >
-                      Keep
-                    </button>
+              {canDeleteBlog ? (
+                deleteConfirm ? (
+                  <div className="note">
+                    Delete this post permanently?
+                    <div className="row" style={{ marginTop: 8 }}>
+                      <button
+                        type="button"
+                        className="btn s danger"
+                        disabled={busy}
+                        onClick={handleDelete}
+                      >
+                        Delete
+                      </button>
+                      <button
+                        type="button"
+                        className="btn s"
+                        onClick={() => setDeleteConfirm(false)}
+                      >
+                        Keep
+                      </button>
+                    </div>
                   </div>
-                </div>
-              ) : (
-                <button
-                  type="button"
-                  className="btn s danger"
-                  disabled={busy}
-                  onClick={() => setDeleteConfirm(true)}
-                >
-                  Delete post
-                </button>
-              )}
+                ) : (
+                  <button
+                    type="button"
+                    className="btn s danger"
+                    disabled={busy}
+                    onClick={() => setDeleteConfirm(true)}
+                  >
+                    Delete post
+                  </button>
+                )
+              ) : null}
             </div>
 
             <div className="card card-b col">
@@ -1153,9 +1163,11 @@ export default function BlogCmsView() {
       <div className="card-h">
         <h2>Blog &amp; Editorial CMS</h2>
         <span className="sp" />
-        <button type="button" className="btn p" onClick={createNewPost}>
-          <Icon name="plus" size={14} /> New post
-        </button>
+        {canWriteBlog ? (
+          <button type="button" className="btn p" onClick={createNewPost}>
+            <Icon name="plus" size={14} /> New post
+          </button>
+        ) : null}
       </div>
 
       <div className="chips">

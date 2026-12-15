@@ -18,6 +18,7 @@ import {
   FiSettings,
   FiShield,
   FiSun,
+  FiUserCheck,
   FiUsers,
   FiX,
   FiZap,
@@ -26,6 +27,7 @@ import {
 const ICON_MAP = {
   dash: FiGrid,
   leads: FiUsers,
+  users: FiUserCheck,
   blog: FiFileText,
   quote: FiMessageSquare,
   auto: FiZap,

@@ -11,7 +11,9 @@ const VARS = ["first_name", "name", "phone", "service", "area", "ref", "source",
 const PROVIDERS = ["Interakt", "WATI", "Gupshup", "AiSensy", "Meta Cloud API"];
 
 export default function AutomationsView() {
-  const { state, updateState, refreshDashboardAndLogs, toast } = useCms();
+  const { state, updateState, refreshDashboardAndLogs, toast, can } = useCms();
+  const canModify = can("automations", "modify");
+  const canWrite = can("automations", "write");
   const { auto, log, settings } = state;
   const focusedRef = useRef(null);
   const [busy, setBusy] = useState(false);
@@ -97,6 +99,7 @@ export default function AutomationsView() {
       <input
         type="checkbox"
         checked={Boolean(auto[group]?.on)}
+        disabled={!canModify}
         onChange={(e) => {
           const checked = e.target.checked;
           const nextAuto = {
@@ -325,22 +328,26 @@ export default function AutomationsView() {
       </div>
 
       <div className="row">
-        <button
-          type="button"
-          className="btn p"
-          disabled={busy}
-          onClick={() => persistAutomations(auto, "Automations saved")}
-        >
-          {busy ? "Saving…" : "Save automations"}
-        </button>
-        <button
-          type="button"
-          className="btn"
-          disabled={busy}
-          onClick={handleTestLead}
-        >
-          Send test lead
-        </button>
+        {canModify ? (
+          <button
+            type="button"
+            className="btn p"
+            disabled={busy}
+            onClick={() => persistAutomations(auto, "Automations saved")}
+          >
+            {busy ? "Saving…" : "Save automations"}
+          </button>
+        ) : null}
+        {canWrite ? (
+          <button
+            type="button"
+            className="btn"
+            disabled={busy}
+            onClick={handleTestLead}
+          >
+            Send test lead
+          </button>
+        ) : null}
         <span className="small muted">
           A test lead runs every switched-on step and shows up in Leads.
         </span>

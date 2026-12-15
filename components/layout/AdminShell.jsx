@@ -12,17 +12,24 @@ export const ROUTES = [
   { key: "testimonials", label: "Testimonials", icon: "quote", section: "Manage" },
   { key: "automations", label: "Automations", icon: "auto", section: "Manage" },
   { key: "templates", label: "Email templates", icon: "tpl", section: "Manage" },
+  { key: "users", label: "Users", icon: "users", section: "Account", superUserOnly: true },
+  // { key: "audit", label: "Audit trail", icon: "shield", section: "Account" },
   { key: "settings", label: "Settings", icon: "set", section: "Account" },
 ];
 
 export default function AdminShell({ activeView, onNavigate, onSignOut, children }) {
-  const { state, activeStaff } = useCms();
+  const { state, activeStaff, hasModule, isSuperUser, setPasswordModalOpen } = useCms();
   const [railOpen, setRailOpen] = useState(false);
 
+  const visibleRoutes = ROUTES.filter((r) =>
+    r.superUserOnly ? isSuperUser : hasModule(r.key)
+  );
   const totalLeadsCount = state.leads.length;
   const newLeadsCount = state.leads.filter((l) => l.status === "New").length;
-  const currentRoute = ROUTES.find((r) => r.key === activeView) || ROUTES[0];
-  const sections = ["Manage", "Account"];
+  const currentRoute = visibleRoutes.find((r) => r.key === activeView) || visibleRoutes[0] || ROUTES[1];
+  const sections = ["Manage", "Account"].filter((sec) =>
+    visibleRoutes.some((r) => r.section === sec)
+  );
 
   return (
     <div className={styles.app}>
@@ -39,7 +46,7 @@ export default function AdminShell({ activeView, onNavigate, onSignOut, children
           <div className={styles.mark}>IM</div>
           <div>
             <b>IMAC At Home</b>
-            <small>Admin console</small>
+            <small>{activeStaff.role} console</small>
           </div>
           <button
             type="button"
@@ -55,29 +62,32 @@ export default function AdminShell({ activeView, onNavigate, onSignOut, children
           {sections.map((sec) => (
             <div key={sec}>
               <div className={styles.sec}>{sec}</div>
-              {ROUTES.filter((r) => r.section === sec).map((r) => (
-                <button
-                  key={r.key}
-                  type="button"
-                  className={`${styles.navItem} ${activeView === r.key ? styles.navItemOn : ""
+              {visibleRoutes
+                .filter((r) => r.section === sec)
+                .map((r) => (
+                  <button
+                    key={r.key}
+                    type="button"
+                    className={`${styles.navItem} ${
+                      activeView === r.key ? styles.navItemOn : ""
                     }`}
-                  onClick={() => {
-                    onNavigate(r.key);
-                    setRailOpen(false);
-                  }}
-                >
-                  <Icon name={r.icon} size={16} />
-                  <span>{r.label}</span>
-                  {r.key === "leads" && totalLeadsCount > 0 ? (
-                    <span
-                      className={`${styles.cnt} num`}
-                      title={`${newLeadsCount} new · ${totalLeadsCount} total`}
-                    >
-                      {totalLeadsCount}
-                    </span>
-                  ) : null}
-                </button>
-              ))}
+                    onClick={() => {
+                      onNavigate(r.key);
+                      setRailOpen(false);
+                    }}
+                  >
+                    <Icon name={r.icon} size={16} />
+                    <span>{r.label}</span>
+                    {r.key === "leads" && totalLeadsCount > 0 ? (
+                      <span
+                        className={`${styles.cnt} num`}
+                        title={`${newLeadsCount} new · ${totalLeadsCount} total`}
+                      >
+                        {totalLeadsCount}
+                      </span>
+                    ) : null}
+                  </button>
+                ))}
             </div>
           ))}
         </nav>
@@ -87,42 +97,47 @@ export default function AdminShell({ activeView, onNavigate, onSignOut, children
             Signed in as <strong style={{ color: "#fff" }}>{activeStaff.name}</strong> ·{" "}
             {activeStaff.role}
           </div>
-          <button
-            type="button"
-            className={styles.signOutBtn}
-            onClick={onSignOut}
-          >
-            <Icon name="logout" size={14} />
-            Sign out
-          </button>
+          <div style={{ display: "flex", flexDirection: "column", gap: 6, marginTop: 8 }}>
+            <button
+              type="button"
+              className={styles.signOutBtn}
+              onClick={() => setPasswordModalOpen(true)}
+            >
+              <Icon name="lock" size={14} />
+              Change password
+            </button>
+            <button
+              type="button"
+              className={styles.signOutBtn}
+              onClick={onSignOut}
+            >
+              <Icon name="logout" size={14} />
+              Sign out
+            </button>
+          </div>
         </div>
       </aside>
 
-      <div className={styles.main}>
-        <header className={styles.top}>
+      <main className={styles.main}>
+        <div className={styles.topbar}>
           <button
             type="button"
-            className={`btn ghost ${styles.menuBtn}`}
-            aria-label="Open menu"
-            onClick={() => setRailOpen((v) => !v)}
+            className={`btn ghost ${styles.burger}`}
+            aria-label="Menu"
+            onClick={() => setRailOpen(true)}
           >
             <Icon name="menu" size={18} />
           </button>
-          <h1>{currentRoute.label}</h1>
-          <div className={styles.sp} />
-          <span className={styles.proto}>
-            Live Backend Connected
-          </span>
-          <div
-            className={styles.avatar}
-            title={`${activeStaff.name} · ${activeStaff.role}`}
-          >
-            {activeStaff.initials}
+          <div className={styles.pageTitle}>{currentRoute.label}</div>
+          <span className={styles.sp} />
+          <div className={styles.staffBadge} title={activeStaff.access}>
+            <span className={styles.staffDot}>{activeStaff.initials}</span>
+            <span>{activeStaff.name}</span>
           </div>
-        </header>
+        </div>
 
-        <main className={styles.view}>{children}</main>
-      </div>
+        <div className={styles.content}>{children}</div>
+      </main>
     </div>
   );
 }

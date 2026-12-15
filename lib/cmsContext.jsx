@@ -1,8 +1,8 @@
 "use client";
 
 import { createContext, useContext, useEffect, useState, useCallback } from "react";
-import { STAFF } from "./cmsData";
 import {
+  auditApi,
   authApi,
   automationsApi,
   blogsApi,
@@ -20,6 +20,12 @@ import {
 
 const CmsContext = createContext(null);
 
+const ROLE_LABELS = {
+  super_user: "Super User",
+  business_head: "Business Head",
+  employee: "Employee",
+};
+
 function normalizeDoc(doc) {
   if (!doc || typeof doc !== "object") return doc;
   return { ...doc, id: doc.id || doc._id };
@@ -27,6 +33,27 @@ function normalizeDoc(doc) {
 
 function normalizeList(arr) {
   return Array.isArray(arr) ? arr.map(normalizeDoc) : [];
+}
+
+function checkModuleAccess(user, moduleName) {
+  if (!user) return false;
+  if (user.role === "super_user") return true;
+  return Array.isArray(user.modules) && user.modules.includes(moduleName);
+}
+
+function checkPermission(user, moduleName, action = "read") {
+  if (!user) return false;
+  if (user.role === "super_user") return true;
+  if (moduleName && !checkModuleAccess(user, moduleName)) return false;
+
+  const perms = user.permissions || {};
+  if (action === "comment") {
+    return moduleName === "leads" && Boolean(perms.commentsOnly || perms.write || perms.modify);
+  }
+  if (user.role === "employee" && perms.commentsOnly && action !== "read") {
+    return false;
+  }
+  return Boolean(perms[action]);
 }
 
 const EMPTY_STATE = {
@@ -37,6 +64,8 @@ const EMPTY_STATE = {
   testimonials: [],
   leads: [],
   templates: [],
+  users: [],
+  auditLogs: [],
   auto: {
     leadEmail: { on: true, delay: 0, subject: "", body: "" },
     teamAlert: { on: true, to: "info@imacathome.co.in", subject: "", body: "" },
@@ -59,11 +88,12 @@ const EMPTY_STATE = {
 };
 
 export function CmsProvider({ children }) {
-  const [admin, setAdmin] = useState(null);
+  const [user, setUser] = useState(null);
   const [authChecking, setAuthChecking] = useState(true);
   const [loadingData, setLoadingData] = useState(false);
   const [state, setState] = useState(EMPTY_STATE);
   const [toastMsg, setToastMsg] = useState("");
+  const [passwordModalOpen, setPasswordModalOpen] = useState(false);
 
   const toast = useCallback((msg) => {
     setToastMsg(msg);
@@ -71,7 +101,7 @@ export function CmsProvider({ children }) {
 
   useEffect(() => {
     if (!toastMsg) return;
-    const t = setTimeout(() => setToastMsg(""), 3000);
+    const t = setTimeout(() => setToastMsg(""), 3200);
     return () => clearTimeout(t);
   }, [toastMsg]);
 
@@ -83,7 +113,8 @@ export function CmsProvider({ children }) {
   const handleForcedSignOut = useCallback(() => {
     setAccessToken(null);
     setRefreshToken(null);
-    setAdmin(null);
+    setUser(null);
+    setPasswordModalOpen(false);
     setState(EMPTY_STATE);
   }, []);
 
@@ -92,59 +123,83 @@ export function CmsProvider({ children }) {
     return () => setUnauthorizedHandler(null);
   }, [handleForcedSignOut]);
 
-  const refreshAll = useCallback(async () => {
-    setLoadingData(true);
-    try {
-      const [
-        summaryRes,
-        leadsRes,
-        blogsRes,
-        servicesRes,
-        areasRes,
-        pagesRes,
-        templatesRes,
-        testimonialsRes,
-        autoRes,
-        settingsRes,
-        logsRes,
-      ] = await Promise.all([
-        dashboardApi.summary(),
-        leadsApi.list(),
-        blogsApi.list(),
-        cmsApi.listServices(),
-        cmsApi.listAreas(),
-        cmsApi.listPages(),
-        cmsApi.listTemplates(),
-        cmsApi.listTestimonials(),
-        automationsApi.get(),
-        cmsApi.getSettings(),
-        cmsApi.getLogs(30),
-      ]);
+  const safeCall = (allowed, fn) =>
+    allowed ? fn().catch(() => null) : Promise.resolve(null);
 
-      setState((prev) => ({
-        ...prev,
-        dashboardSummary: summaryRes?.response || null,
-        leads: normalizeList(leadsRes?.response),
-        posts: normalizeList(blogsRes?.response),
-        services: normalizeList(servicesRes?.response),
-        areas: normalizeList(areasRes?.response),
-        pages: normalizeList(pagesRes?.response),
-        templates: normalizeList(templatesRes?.response),
-        testimonials: normalizeList(testimonialsRes?.response),
-        auto: autoRes?.response || prev.auto,
-        settings: {
-          ...prev.settings,
-          ...(settingsRes?.response || {}),
-          activeStaff: admin?.name || prev.settings.activeStaff || "Kshitij N.",
-        },
-        log: normalizeList(logsRes?.response),
-      }));
-    } catch (err) {
-      toast(err.message || "Failed to load data from backend");
-    } finally {
-      setLoadingData(false);
-    }
-  }, [admin?.name, toast]);
+  const refreshAll = useCallback(
+    async (targetUser = user) => {
+      if (!targetUser) return;
+      setLoadingData(true);
+      try {
+        const canDash = checkPermission(targetUser, "dashboard", "read");
+        const canLeads = checkPermission(targetUser, "leads", "read");
+        const canBlog = checkPermission(targetUser, "blog", "read");
+        const canTestimonials = checkPermission(targetUser, "testimonials", "read");
+        const canTemplates = checkPermission(targetUser, "templates", "read");
+        const canAuto = checkPermission(targetUser, "automations", "read");
+        const canSettings = checkPermission(targetUser, "settings", "read");
+        // const canAudit = checkPermission(targetUser, "audit", "read");
+        const isSuper = targetUser.role === "super_user";
+
+        const [
+          summaryRes,
+          leadsRes,
+          blogsRes,
+          servicesRes,
+          areasRes,
+          pagesRes,
+          templatesRes,
+          testimonialsRes,
+          autoRes,
+          settingsRes,
+          logsRes,
+          auditRes,
+          usersRes,
+        ] = await Promise.all([
+          safeCall(canDash, () => dashboardApi.summary()),
+          safeCall(canLeads, () => leadsApi.list()),
+          safeCall(canBlog, () => blogsApi.list()),
+          safeCall(true, () => cmsApi.listServices()),
+          safeCall(true, () => cmsApi.listAreas()),
+          safeCall(canTestimonials, () => cmsApi.listPages()),
+          safeCall(canTemplates, () => cmsApi.listTemplates()),
+          safeCall(canTestimonials, () => cmsApi.listTestimonials()),
+          safeCall(canAuto, () => automationsApi.get()),
+          safeCall(canSettings, () => cmsApi.getSettings()),
+          safeCall(canDash || canAuto, () => cmsApi.getLogs(30)),
+          // safeCall(canAudit, () => auditApi.list({ limit: 100 })),
+          Promise.resolve(null),
+          safeCall(isSuper, () => authApi.listUsers()),
+        ]);
+
+        setState((prev) => ({
+          ...prev,
+          dashboardSummary: summaryRes?.response || null,
+          leads: normalizeList(leadsRes?.response),
+          posts: normalizeList(blogsRes?.response),
+          services: normalizeList(servicesRes?.response),
+          areas: normalizeList(areasRes?.response),
+          pages: normalizeList(pagesRes?.response),
+          templates: normalizeList(templatesRes?.response),
+          testimonials: normalizeList(testimonialsRes?.response),
+          users: normalizeList(usersRes?.response),
+          auditLogs: normalizeList(auditRes?.response),
+          auto: autoRes?.response || prev.auto,
+          settings: {
+            ...prev.settings,
+            ...(settingsRes?.response || {}),
+            activeStaff: targetUser.name || prev.settings.activeStaff,
+          },
+          log: normalizeList(logsRes?.response),
+        }));
+      } catch (err) {
+        toast(err.message || "Failed to load data from backend");
+      } finally {
+        setLoadingData(false);
+      }
+    },
+    [user, toast]
+  );
 
   useEffect(() => {
     let active = true;
@@ -161,7 +216,7 @@ export function CmsProvider({ children }) {
           setAccessToken(null);
           setRefreshToken(null);
           if (active) {
-            setAdmin(null);
+            setUser(null);
             setAuthChecking(false);
           }
           return;
@@ -172,12 +227,15 @@ export function CmsProvider({ children }) {
       try {
         const res = await authApi.me();
         if (active && res?.response) {
-          setAdmin(res.response);
+          setUser(res.response);
+          if (res.response.mustChangePassword) {
+            setPasswordModalOpen(true);
+          }
         }
       } catch {
         setAccessToken(null);
         setRefreshToken(null);
-        if (active) setAdmin(null);
+        if (active) setUser(null);
       } finally {
         if (active) setAuthChecking(false);
       }
@@ -189,23 +247,27 @@ export function CmsProvider({ children }) {
   }, []);
 
   useEffect(() => {
-    if (admin) {
-      refreshAll();
+    if (user) {
+      refreshAll(user);
     }
-  }, [admin, refreshAll]);
+  }, [user, refreshAll]);
 
   const signIn = useCallback(
     async (email, password) => {
       const res = await authApi.login(email, password);
+      const signedUser = res?.user || res?.admin;
       if (res?.accessToken) {
         setAccessToken(res.accessToken);
       }
       if (res?.refreshToken) {
         setRefreshToken(res.refreshToken);
       }
-      setAdmin(res.admin);
-      toast(`Welcome back, ${res.admin?.name || "Admin"}`);
-      return res.admin;
+      setUser(signedUser);
+      if (signedUser?.mustChangePassword) {
+        setPasswordModalOpen(true);
+      }
+      toast(`Welcome back, ${signedUser?.name || "User"}`);
+      return signedUser;
     },
     [toast]
   );
@@ -218,10 +280,27 @@ export function CmsProvider({ children }) {
     }
     setAccessToken(null);
     setRefreshToken(null);
-    setAdmin(null);
+    setUser(null);
+    setPasswordModalOpen(false);
     setState(EMPTY_STATE);
     toast("Signed out");
   }, [toast]);
+
+  const changePassword = useCallback(
+    async (oldPassword, newPassword) => {
+      const res = await authApi.changePassword(oldPassword, newPassword);
+      if (res?.accessToken) {
+        setAccessToken(res.accessToken);
+      }
+      if (res?.user) {
+        setUser(res.user);
+      }
+      setPasswordModalOpen(false);
+      toast(res?.message || "Password updated successfully");
+      return res;
+    },
+    [toast]
+  );
 
   const updateState = useCallback((updater) => {
     setState((prev) =>
@@ -230,19 +309,44 @@ export function CmsProvider({ children }) {
   }, []);
 
   const refreshDashboardAndLogs = useCallback(async () => {
+    if (!user) return;
     try {
-      const [summaryRes, logsRes] = await Promise.all([
-        dashboardApi.summary(),
-        cmsApi.getLogs(30),
+      const [summaryRes, logsRes, auditRes] = await Promise.all([
+        safeCall(checkPermission(user, "dashboard", "read"), () => dashboardApi.summary()),
+        safeCall(
+          checkPermission(user, "dashboard", "read") || checkPermission(user, "automations", "read"),
+          () => cmsApi.getLogs(30)
+        ),
+        safeCall(checkPermission(user, "audit", "read"), () => auditApi.list({ limit: 100 })),
       ]);
       setState((prev) => ({
         ...prev,
-        dashboardSummary: summaryRes?.response || prev.dashboardSummary,
-        log: normalizeList(logsRes?.response),
+        ...(summaryRes?.response ? { dashboardSummary: summaryRes.response } : {}),
+        ...(logsRes?.response ? { log: normalizeList(logsRes.response) } : {}),
+        ...(auditRes?.response ? { auditLogs: normalizeList(auditRes.response) } : {}),
       }));
     } catch {
       // non-fatal background refresh
     }
+  }, [user]);
+
+  const refreshAuditLogs = useCallback(async (filters = {}) => {
+    const res = await auditApi.list(filters);
+    setState((prev) => ({
+      ...prev,
+      auditLogs: normalizeList(res?.response),
+    }));
+    return res?.response || [];
+  }, []);
+
+  const refreshUsers = useCallback(async () => {
+    const res = await authApi.listUsers();
+    const normalized = normalizeList(res?.response);
+    setState((prev) => ({
+      ...prev,
+      users: normalized,
+    }));
+    return normalized;
   }, []);
 
   const createLead = useCallback(
@@ -274,27 +378,54 @@ export function CmsProvider({ children }) {
     [refreshDashboardAndLogs]
   );
 
-  const activeStaffObj = admin
+  const hasModule = useCallback(
+    (moduleName) => checkModuleAccess(user, moduleName),
+    [user]
+  );
+
+  const can = useCallback(
+    (moduleName, action = "read") => checkPermission(user, moduleName, action),
+    [user]
+  );
+
+  const activeStaffObj = user
     ? {
-      name: admin.name,
-      initials: admin.initials || "KN",
-      role: admin.role || "Admin",
-      access: admin.access || "Full CMS, automations, leads & exports",
-    }
-    : STAFF[0];
+        name: user.name,
+        initials: user.initials || "US",
+        role: ROLE_LABELS[user.role] || user.role,
+        rawRole: user.role,
+        access: user.role === "super_user"
+          ? "Full R/W/M/D + Users"
+          : user.permissions?.commentsOnly
+          ? "Leads comments only"
+          : "Custom role permissions",
+      }
+    : { name: "User", initials: "US", role: "Employee", rawRole: "employee", access: "" };
 
   return (
     <CmsContext.Provider
       value={{
-        admin,
+        user,
+        admin: user,
+        isSuperUser: user?.role === "super_user",
+        isCommentOnlyEmployee: Boolean(
+          user?.role === "employee" && user?.permissions?.commentsOnly
+        ),
+        hasModule,
+        can,
         authChecking,
         loadingData,
         state,
         updateState,
         refreshAll,
         refreshDashboardAndLogs,
+        refreshAuditLogs,
+        refreshUsers,
         signIn,
         signOut,
+        changePassword,
+        passwordModalOpen,
+        setPasswordModalOpen,
         toast,
         createLead,
         activeStaff: activeStaffObj,
