@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useCms } from "@/lib/cmsContext";
+import { cmsApi } from "@/lib/apiClient";
 import { Icon } from "@/components/ui/Icons";
 import styles from "./AdminShell.module.css";
 
@@ -18,8 +19,60 @@ export const ROUTES = [
 ];
 
 export default function AdminShell({ activeView, onNavigate, onSignOut, children }) {
-  const { state, activeStaff, hasModule, isSuperUser, setPasswordModalOpen } = useCms();
+  const {
+    state,
+    updateState,
+    refreshDashboardAndLogs,
+    toast,
+    can,
+    activeStaff,
+    hasModule,
+    isSuperUser,
+    setPasswordModalOpen,
+  } = useCms();
   const [railOpen, setRailOpen] = useState(false);
+  const [themeBusy, setThemeBusy] = useState(false);
+
+  const isDark = state.settings?.theme === "dark";
+  const canModifySettings = can("settings", "modify");
+
+  const handleToggleTheme = async () => {
+    const prevTheme = state.settings?.theme || "light";
+    const nextTheme = isDark ? "light" : "dark";
+    updateState((prev) => ({
+      ...prev,
+      settings: { ...prev.settings, theme: nextTheme },
+    }));
+
+    if (!canModifySettings) return;
+    setThemeBusy(true);
+    try {
+      const res = await cmsApi.updateSettings({
+        inbox: state.settings.inbox,
+        phone: state.settings.phone,
+        wa: state.settings.wa,
+        hours: state.settings.hours,
+        address: state.settings.address,
+        theme: nextTheme,
+      });
+      if (res?.response) {
+        updateState((prev) => ({
+          ...prev,
+          settings: { ...prev.settings, ...res.response },
+        }));
+      }
+      await refreshDashboardAndLogs();
+      toast(nextTheme === "dark" ? "Dark mode enabled" : "Light mode enabled");
+    } catch (err) {
+      updateState((prev) => ({
+        ...prev,
+        settings: { ...prev.settings, theme: prevTheme },
+      }));
+      toast(err.message || "Failed to save theme preference");
+    } finally {
+      setThemeBusy(false);
+    }
+  };
 
   const visibleRoutes = ROUTES.filter((r) =>
     r.superUserOnly ? isSuperUser : hasModule(r.key)
@@ -130,6 +183,17 @@ export default function AdminShell({ activeView, onNavigate, onSignOut, children
           </button>
           <div className={styles.pageTitle}>{currentRoute.label}</div>
           <span className={styles.sp} />
+          <button
+            type="button"
+            className={`btn s ${styles.themeBtn}`}
+            disabled={themeBusy}
+            onClick={handleToggleTheme}
+            title={isDark ? "Switch to light mode" : "Switch to dark mode"}
+            aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
+          >
+            <Icon name={isDark ? "sun" : "moon"} size={14} />
+            <span className={styles.themeLabel}>{isDark ? "Light mode" : "Dark mode"}</span>
+          </button>
           <div className={styles.staffBadge} title={activeStaff.access}>
             <span className={styles.staffDot}>{activeStaff.initials}</span>
             <span>{activeStaff.name}</span>

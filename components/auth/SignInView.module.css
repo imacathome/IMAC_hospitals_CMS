@@ -6,7 +6,7 @@
 }
 
 .hero {
-  background: linear-gradient(155deg, #1f2c44 0%, #2F4164 62%, #07A6BD 165%);
+  background: linear-gradient(155deg, #0f3626 0%, #154734 62%, #006B6B 150%);
   color: #ffffff;
   padding: 48px 44px;
   display: flex;
@@ -25,10 +25,10 @@
   width: 40px;
   height: 40px;
   border-radius: 11px;
-  background: #07A6BD;
+  background: #BFA161;
   display: grid;
   place-items: center;
-  color: #ffffff;
+  color: #0f3626;
   font-weight: 700;
   font-size: 15px;
   letter-spacing: 0.02em;
@@ -43,7 +43,7 @@
 
 .brandSub {
   font-size: 12px;
-  color: #9bb1cd;
+  color: #b8cabf;
 }
 
 .heroBody {
@@ -58,9 +58,9 @@
   align-items: center;
   gap: 6px;
   width: fit-content;
-  background: rgba(7, 166, 189, 0.2);
-  border: 1px solid rgba(7, 166, 189, 0.45);
-  color: #9be8f3;
+  background: rgba(191, 161, 97, 0.18);
+  border: 1px solid rgba(191, 161, 97, 0.45);
+  color: #ead7aa;
   font-size: 11.5px;
   font-weight: 500;
   padding: 4px 11px;
@@ -75,7 +75,7 @@
 }
 
 .heroDesc {
-  color: #c8d8eb;
+  color: #d6e2dc;
   font-size: 14px;
   line-height: 1.65;
 }
@@ -92,15 +92,15 @@
   align-items: center;
   gap: 10px;
   font-size: 13px;
-  color: #e4eef9;
+  color: #eef5f2;
 }
 
 .featureIcon {
   width: 22px;
   height: 22px;
   border-radius: 50%;
-  background: rgba(7, 166, 189, 0.25);
-  color: #6ee2f2;
+  background: rgba(0, 153, 153, 0.28);
+  color: #7be3df;
   display: grid;
   place-items: center;
   flex: none;
@@ -108,7 +108,7 @@
 
 .heroFoot {
   font-size: 12px;
-  color: #98aec9;
+  color: #b8cabf;
   display: flex;
   gap: 16px;
   flex-wrap: wrap;

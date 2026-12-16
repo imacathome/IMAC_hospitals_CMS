@@ -22,10 +22,3 @@
   font-size: 22px;
   font-weight: 600;
 }
-
-.themeRow {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}

@@ -57,8 +57,6 @@ export default function SettingsView({ onSignOut }) {
     }
   };
 
-  const isDark = settings.theme === "dark";
-
   return (
     <div className="grid2" style={{ alignItems: "start" }}>
       <div className="col" style={{ gap: 16 }}>
@@ -137,10 +135,12 @@ export default function SettingsView({ onSignOut }) {
           <div className="card-b col">
             <div className={styles.swatches}>
               {[
-                ["#07A6BD", "Primary teal"],
-                ["#2F4164", "Navy"],
-                ["#1f2c44", "Footer navy"],
-                ["#25a244", "WhatsApp"],
+                ["#154734", "Forest green"],
+                ["#006B6B", "Primary teal"],
+                ["#009999", "Turquoise"],
+                ["#BFA161", "Warm ochre"],
+                ["#F8F5EC", "Ivory canvas"],
+                ["#EAF3F2", "Mist tint"],
               ].map(([hex, label]) => (
                 <div key={hex} className={styles.swatch}>
                   <span className={styles.swatchBox} style={{ background: hex }} />
@@ -148,25 +148,6 @@ export default function SettingsView({ onSignOut }) {
                   <span className="small muted">{label}</span>
                 </div>
               ))}
-            </div>
-            <div className={styles.themeRow}>
-              <div>
-                <div style={{ fontWeight: 500, fontSize: 13 }}>Console theme</div>
-                <div className="small muted">Switch between light and dark mode</div>
-              </div>
-              <button
-                type="button"
-                className="btn s"
-                disabled={busy || !canModifySettings}
-                onClick={() => {
-                  const next = isDark ? "light" : "dark";
-                  setField("theme", next);
-                  saveSettingsToBackend({ theme: next });
-                }}
-              >
-                <Icon name={isDark ? "sun" : "moon"} size={14} />
-                {isDark ? "Light mode" : "Dark mode"}
-              </button>
             </div>
           </div>
         </div>

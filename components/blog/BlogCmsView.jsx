@@ -18,7 +18,7 @@ const CATEGORIES = [
   "Equipment",
 ];
 
-const COLORS = ["#2F4164", "#07A6BD", "#1f9d6b", "#7a5bb5", "#c97a2b"];
+const COLORS = ["#154734", "#006B6B", "#009999", "#BFA161", "#0f3626"];
 
 function parseMarkdownTable(block) {
   const lines = block
@@ -155,7 +155,7 @@ export default function BlogCmsView() {
       cat: p.cat || "Guides",
       area: p.area || state.areas[0]?.name || "Western Mumbai",
       date: p.date || new Date().toISOString().slice(0, 10),
-      color: p.color || "#2F4164",
+      color: p.color || "#154734",
       coverImage: p.coverImage || "",
       coverImageAlt: p.coverImageAlt || "",
       author: authorProfile.name,
@@ -204,7 +204,7 @@ export default function BlogCmsView() {
       metaD: "",
       excerpt: "",
       body: "",
-      color: "#2F4164",
+      color: "#154734",
     });
     setIsNewPost(true);
     setSlugTouched(false);
@@ -1206,7 +1206,7 @@ export default function BlogCmsView() {
                     style={
                       p.coverImage
                         ? { backgroundImage: `url(${p.coverImage})` }
-                        : { background: p.color || "#2F4164" }
+                        : { background: p.color || "#154734" }
                     }
                   >
                     {p.coverImage ? <div className={styles.coverOverlay} /> : null}

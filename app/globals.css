@@ -1,58 +1,64 @@
 :root {
   color-scheme: light;
-  --teal: #07A6BD;
-  --teal-d: #05899c;
-  --teal-soft: #e3f6f9;
-  --navy: #2F4164;
-  --navy-d: #232f49;
-  --rail-bg: #1f2c44;
-  --rail-hover: #2a3a57;
-  --bg: #f5f8fa;
+  --teal: #006B6B;
+  --teal-d: #005a5a;
+  --teal-soft: #EAF3F2;
+  --turq: #009999;
+  --ochre: #BFA161;
+  --ochre-hover: #cdb072;
+  --navy: #154734;
+  --navy-d: #0f3626;
+  --rail-bg: #154734;
+  --rail-hover: #1e5741;
+  --bg: #F8F5EC;
   --surface: #ffffff;
-  --surface-2: #eef3f6;
-  --line: #dce4ea;
-  --fg: #1d2a3d;
-  --muted: #5f6f83;
-  --ok: #1f9d6b;
+  --surface-2: #EAF3F2;
+  --line: #d4e0db;
+  --fg: #333333;
+  --muted: #555d58;
+  --ok: #1b8a5a;
   --ok-soft: #e2f5ec;
-  --warn: #c98a0b;
-  --warn-soft: #fdf3dc;
-  --bad: #c94444;
-  --bad-soft: #fbe6e6;
-  --info: #4a63c9;
-  --info-soft: #e8ecfb;
+  --warn: #a87b1e;
+  --warn-soft: #f9f1df;
+  --bad: #b3261e;
+  --bad-soft: #fdeaea;
+  --info: #006B6B;
+  --info-soft: #EAF3F2;
   --wa: #25a244;
   --font: var(--font-poppins), "Poppins", system-ui, -apple-system, "Segoe UI", sans-serif;
   --r: 10px;
   --r-lg: 14px;
-  --shadow-sm: 0 1px 2px rgba(20, 32, 52, 0.05);
-  --shadow-md: 0 8px 24px rgba(15, 22, 35, 0.12);
+  --shadow-sm: 0 1px 2px rgba(21, 71, 52, 0.06);
+  --shadow-md: 0 12px 32px rgba(21, 71, 52, 0.14);
 }
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --teal: #22bfd6;
-  --teal-d: #3fd0e5;
-  --teal-soft: #123a42;
-  --navy: #9fb4dd;
-  --navy-d: #0f1726;
-  --rail-bg: #121a28;
-  --rail-hover: #1d293e;
-  --bg: #0e141d;
-  --surface: #161e2a;
-  --surface-2: #1d2734;
-  --line: #2a3646;
-  --fg: #e6edf5;
-  --muted: #93a3b8;
+  --teal: #009999;
+  --teal-d: #1cb2b2;
+  --teal-soft: #123937;
+  --turq: #2cc4c4;
+  --ochre: #BFA161;
+  --ochre-hover: #cdb072;
+  --navy: #9bc2b1;
+  --navy-d: #091f16;
+  --rail-bg: #0b241a;
+  --rail-hover: #154734;
+  --bg: #0d1814;
+  --surface: #13221c;
+  --surface-2: #192c25;
+  --line: #253d34;
+  --fg: #eef4f1;
+  --muted: #9cb2a8;
   --ok: #4cc995;
   --ok-soft: #163a2c;
-  --warn: #e3ad3c;
-  --warn-soft: #3a2f14;
+  --warn: #d8b86a;
+  --warn-soft: #382e18;
   --bad: #ec7a7a;
   --bad-soft: #3d1c1f;
-  --info: #93a6f2;
-  --info-soft: #1f2747;
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.25);
+  --info: #4fd1c5;
+  --info-soft: #143635;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.28);
   --shadow-md: 0 10px 30px rgba(0, 0, 0, 0.45);
 }
 
@@ -360,7 +366,7 @@ textarea.in {
   color: var(--fg);
   border-radius: 8px;
   padding: 10px 13px;
-  border: 1px solid rgba(7, 166, 189, 0.22);
+  border: 1px solid rgba(0, 107, 107, 0.22);
 }
 
 .empty {
@@ -444,7 +450,7 @@ td .nm {
 .scrim {
   position: fixed;
   inset: 0;
-  background: rgba(15, 22, 35, 0.48);
+  background: rgba(15, 54, 38, 0.48);
   z-index: 40;
 }
 
