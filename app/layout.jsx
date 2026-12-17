@@ -13,8 +13,11 @@ export const metadata = {
   description:
     "Content Management System, SEO Blog Studio, Leads CRM, Automations, and Public Site Builder for IMAC At Home.",
   icons: {
-    icon: "/images/logo.png",
-    shortcut: "/images/logo.png",
+    icon: [
+      { url: "/images/logo.png", type: "image/png" },
+      { url: "/favicon.ico", sizes: "any" },
+    ],
+    shortcut: "/favicon.ico",
     apple: "/images/logo.png",
   },
 };
