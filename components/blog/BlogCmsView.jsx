@@ -942,7 +942,21 @@ export default function BlogCmsView() {
                 />
 
                 <div className="col" style={{ gap: 6, flex: 1 }}>
-                  <div className="row" style={{ gap: 6 }}>
+                  <div className="row" style={{ gap: 6, flexWrap: "wrap" }}>
+                    <button
+                      type="button"
+                      className="btn xs s"
+                      onClick={() => patchAuthorProfile({ avatar: "/images/avatars/avatar-female.svg" })}
+                    >
+                      Female icon
+                    </button>
+                    <button
+                      type="button"
+                      className="btn xs s"
+                      onClick={() => patchAuthorProfile({ avatar: "/images/avatars/avatar-male.svg" })}
+                    >
+                      Male icon
+                    </button>
                     <button
                       type="button"
                       className="btn s"
@@ -961,7 +975,7 @@ export default function BlogCmsView() {
                       </button>
                     ) : null}
                   </div>
-                  <span className="xs muted">Square portrait · max 10 MB</span>
+                  <span className="xs muted">Choose Female/Male icon (auto-set from name if left blank)</span>
                 </div>
               </div>
 
