@@ -98,7 +98,7 @@ export default function AdminShell({ activeView, onNavigate, onSignOut, children
         <div className={styles.brand}>
           <div className={styles.mark}>IM</div>
           <div>
-            <b>IMAC At Home</b>
+            <b>IMAC AT HOME</b>
             <small>{activeStaff.role} console</small>
           </div>
           <button
@@ -121,9 +121,8 @@ export default function AdminShell({ activeView, onNavigate, onSignOut, children
                   <button
                     key={r.key}
                     type="button"
-                    className={`${styles.navItem} ${
-                      activeView === r.key ? styles.navItemOn : ""
-                    }`}
+                    className={`${styles.navItem} ${activeView === r.key ? styles.navItemOn : ""
+                      }`}
                     onClick={() => {
                       onNavigate(r.key);
                       setRailOpen(false);

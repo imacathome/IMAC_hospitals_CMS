@@ -75,7 +75,7 @@ const EMPTY_STATE = {
   },
   log: [],
   settings: {
-    siteTitle: "IMAC At Home",
+    siteTitle: "IMAC AT HOME",
     domain: "imacathome.co.in",
     inbox: "info@imacathome.co.in",
     phone: "02249345444",
@@ -391,16 +391,16 @@ export function CmsProvider({ children }) {
 
   const activeStaffObj = user
     ? {
-        name: user.name,
-        initials: user.initials || "US",
-        role: ROLE_LABELS[user.role] || user.role,
-        rawRole: user.role,
-        access: user.role === "super_user"
-          ? "Full R/W/M/D + Users"
-          : user.permissions?.commentsOnly
+      name: user.name,
+      initials: user.initials || "US",
+      role: ROLE_LABELS[user.role] || user.role,
+      rawRole: user.role,
+      access: user.role === "super_user"
+        ? "Full R/W/M/D + Users"
+        : user.permissions?.commentsOnly
           ? "Leads comments only"
           : "Custom role permissions",
-      }
+    }
     : { name: "User", initials: "US", role: "Employee", rawRole: "employee", access: "" };
 
   return (

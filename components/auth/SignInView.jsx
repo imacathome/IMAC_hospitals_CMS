@@ -45,7 +45,7 @@ export default function SignInView({ onSuccess }) {
           <div className={styles.mark}>IM</div>
           <div>
             <div className={styles.brandName}>
-              {state?.settings?.siteTitle || "IMAC At Home"}
+              {state?.settings?.siteTitle || "IMAC AT HOME"}
             </div>
             <div className={styles.brandSub}>Admin &amp; Content Console</div>
           </div>
@@ -91,7 +91,7 @@ export default function SignInView({ onSuccess }) {
         <div className={styles.card}>
           <div className={styles.cardHeader}>
             <h1>Sign in</h1>
-            <p>Access the IMAC At Home admin console</p>
+            <p>Access the IMAC AT HOME admin console</p>
           </div>
 
           <form className={styles.form} onSubmit={handleSubmit}>

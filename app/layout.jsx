@@ -9,9 +9,9 @@ const poppins = Poppins({
 });
 
 export const metadata = {
-  title: "IMAC At Home — Full CMS & Lead Studio",
+  title: "IMAC AT HOME — Full CMS & Lead Studio",
   description:
-    "Content Management System, SEO Blog Studio, Leads CRM, Automations, and Public Site Builder for IMAC At Home.",
+    "Content Management System, SEO Blog Studio, Leads CRM, Automations, and Public Site Builder for IMAC AT HOME.",
   icons: {
     icon: [
       { url: "/images/logo.png", type: "image/png" },

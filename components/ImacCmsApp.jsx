@@ -106,7 +106,7 @@ function CmsWorkspace({ initialSignedOut = false }) {
           color: "var(--muted)",
         }}
       >
-        Connecting to IMAC At Home Backend…
+        Connecting to IMAC AT HOME Backend…
       </div>
     );
   }

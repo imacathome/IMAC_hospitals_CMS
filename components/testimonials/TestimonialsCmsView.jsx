@@ -32,7 +32,7 @@ const DEFAULT_SECTION_META = {
   eyebrow: "Patient stories",
   heading: "Happy Customers",
   subheading:
-    "Don’t simply take our word for it — hear what families say about their experience with IMAC At Home.",
+    "Don’t simply take our word for it — hear what families say about their experience with IMAC AT HOME.",
   visible: true,
 };
 
@@ -432,7 +432,7 @@ export default function TestimonialsCmsView() {
                     </option>
                   ))}
                   {!SERVICE_OPTIONS.includes(editing.service) &&
-                  editing.service ? (
+                    editing.service ? (
                     <option value={editing.service}>{editing.service}</option>
                   ) : null}
                 </select>
@@ -445,7 +445,7 @@ export default function TestimonialsCmsView() {
                 className="in"
                 required
                 rows={4}
-                placeholder="Share what the family experienced with IMAC At Home..."
+                placeholder="Share what the family experienced with IMAC AT HOME..."
                 value={editing.quote}
                 onChange={(e) =>
                   setEditing((prev) => ({ ...prev, quote: e.target.value }))
@@ -477,8 +477,8 @@ export default function TestimonialsCmsView() {
                 {busy
                   ? "Saving…"
                   : isNew
-                  ? "Upload testimonial"
-                  : "Save changes"}
+                    ? "Upload testimonial"
+                    : "Save changes"}
               </button>
             </div>
           </form>

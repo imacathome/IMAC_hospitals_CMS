@@ -40,7 +40,7 @@ export default function TemplatesView() {
     try {
       const res = await cmsApi.createTemplate({
         name: "New template",
-        subject: "Follow-up from IMAC At Home",
+        subject: "Follow-up from IMAC AT HOME",
         body: "Hi {{first_name}},\n\n",
       });
       const created = { ...res.response, id: res.response.id || res.response._id };
