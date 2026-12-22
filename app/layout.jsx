@@ -12,6 +12,16 @@ export const metadata = {
   title: "IMAC AT HOME — Full CMS & Lead Studio",
   description:
     "Content Management System, SEO Blog Studio, Leads CRM, Automations, and Public Site Builder for IMAC AT HOME.",
+  robots: {
+    index: false,
+    follow: false,
+    nocache: true,
+    googleBot: {
+      index: false,
+      follow: false,
+      noimageindex: true,
+    },
+  },
   icons: {
     icon: [
       { url: "/images/logo.png", type: "image/png" },
