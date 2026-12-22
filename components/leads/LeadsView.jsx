@@ -50,6 +50,14 @@ export default function LeadsView({ onSelectLead }) {
   const [bulkSubject, setBulkSubject] = useState(state.templates[0]?.subject || "");
   const [bulkBody, setBulkBody] = useState(state.templates[0]?.body || "");
 
+  const sourceOptions = useMemo(() => {
+    const seen = new Set(SOURCES);
+    for (const l of state.leads) {
+      if (l.source) seen.add(l.source);
+    }
+    return Array.from(seen);
+  }, [state.leads]);
+
   const filteredLeads = useMemo(() => {
     const now = Date.now();
     const day = 86400000;
@@ -292,7 +300,7 @@ export default function LeadsView({ onSelectLead }) {
             aria-label="Filter by source"
           >
             <option value="">All sources</option>
-            {SOURCES.map((s) => (
+            {sourceOptions.map((s) => (
               <option key={s}>{s}</option>
             ))}
           </select>
