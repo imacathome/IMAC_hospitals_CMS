@@ -71,6 +71,7 @@ const EMPTY_STATE = {
     teamAlert: { on: true, to: "info@imacathome.co.in", subject: "", body: "" },
     whatsapp: { on: true, provider: "Interakt", apiKey: "", template: "", body: "" },
     followUp: { on: false, hours: 24, body: "" },
+    exotel: { autoCallOnLead: false, agentNumber: "+91 7499 786 044", callerId: "02249345444", record: true },
   },
   log: [],
   settings: {

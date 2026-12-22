@@ -225,6 +225,21 @@ export default function LeadDrawer({ leadId, onClose }) {
     }
   };
 
+  const handleExotelCall = async () => {
+    if (!canModifyLead) return;
+    setBusy(true);
+    try {
+      const res = await leadsApi.callViaExotel(targetId, {});
+      if (res?.response) replaceLeadInState(res.response);
+      await refreshDashboardAndLogs();
+      toast(res?.message || "Exotel call initiated");
+    } catch (err) {
+      toast(err.message || "Failed to start Exotel call");
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const tabs = [
     ["overview", "Overview"],
     ["comments", `Comments (${(lead.comments || []).length})`],
@@ -393,6 +408,14 @@ export default function LeadDrawer({ leadId, onClose }) {
                     </button>
                     <button type="button" className="btn" onClick={() => setTab("whatsapp")}>
                       Send WhatsApp
+                    </button>
+                    <button
+                      type="button"
+                      className="btn"
+                      disabled={busy || !lead.phone}
+                      onClick={handleExotelCall}
+                    >
+                      Call via Exotel
                     </button>
                     <span className="sp" style={{ flex: 1 }} />
                     {canDeleteLead ? (
@@ -656,6 +679,33 @@ export default function LeadDrawer({ leadId, onClose }) {
 
           {tab === "activity" ? (
             <div className={styles.timeline}>
+              {(lead.calls || []).length > 0 ? (
+                <div className="note" style={{ marginBottom: 12 }}>
+                  <b>Exotel Call History ({lead.calls.length})</b>
+                  <div className="col" style={{ gap: 6, marginTop: 8 }}>
+                    {[...lead.calls].reverse().map((c, idx) => (
+                      <div key={`${c.callSid || idx}`} className="small">
+                        <b>{c.direction}</b> · {c.status}
+                        {c.duration > 0 ? ` · ${c.duration}s` : ""} ·{" "}
+                        <span className="muted num">{fmtT(c.startedAt)}</span>
+                        {c.recordingUrl ? (
+                          <>
+                            {" · "}
+                            <a
+                              href={c.recordingUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              style={{ color: "var(--teal)", textDecoration: "underline" }}
+                            >
+                              Recording
+                            </a>
+                          </>
+                        ) : null}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
               {[...(lead.activity || [])].reverse().map((a, idx) => (
                 <div className={styles.timelineEvent} key={`${a.t}-${idx}`}>
                   <b>{a.x}</b>

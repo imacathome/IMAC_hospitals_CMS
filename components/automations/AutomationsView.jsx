@@ -48,6 +48,7 @@ export default function AutomationsView() {
         teamAlert: nextAuto.teamAlert,
         whatsapp: nextAuto.whatsapp,
         followUp: nextAuto.followUp,
+        exotel: nextAuto.exotel,
       };
       const res = await automationsApi.update(payload);
       if (res?.response) {
@@ -324,6 +325,74 @@ export default function AutomationsView() {
             </label>
           </div>
           {renderSwitch("followUp")}
+        </div>
+
+        <div className={`card ${styles.rule}`}>
+          <div className={`${styles.ruleIndex} ${styles.ruleIndexMuted}`}>5</div>
+          <div className="col" style={{ minWidth: 0 }}>
+            <div>
+              <h3>Exotel Click-to-Call &amp; Auto-Call</h3>
+              <div className="small muted">
+                Website &ldquo;Call now&rdquo; buttons and CRM click-to-call always connect via Exotel (ExoPhone {auto.exotel?.callerId || "02249345444"}). Turn this switch ON to also auto-call every new web form lead.
+              </div>
+            </div>
+            <div className="grid2">
+              <label className="f">
+                Coordinator / Agent Phone
+                <input
+                  className="in num"
+                  value={auto.exotel?.agentNumber || ""}
+                  placeholder="+91 7499 786 044"
+                  onChange={(e) => setAutoField("exotel", "agentNumber", e.target.value)}
+                />
+              </label>
+              <label className="f">
+                Exotel ExoPhone (Caller ID)
+                <input
+                  className="in num"
+                  value={auto.exotel?.callerId || "02249345444"}
+                  onChange={(e) => setAutoField("exotel", "callerId", e.target.value)}
+                />
+              </label>
+            </div>
+            <label className="row" style={{ gap: 8, cursor: "pointer" }}>
+              <input
+                type="checkbox"
+                checked={auto.exotel?.record !== false}
+                onChange={(e) => setAutoField("exotel", "record", e.target.checked)}
+              />
+              <span className="small">Record Exotel calls and save recording links in Lead Activity</span>
+            </label>
+            <div className="note small">
+              <div>
+                <b>Inbound Passthru URL:</b>{" "}
+                <code className="num">https://imac-hospitals-backend.onrender.com/api/public/exotel/webhook/incoming</code>
+              </div>
+              <div style={{ marginTop: 4 }}>
+                <b>Call Status Callback URL:</b>{" "}
+                <code className="num">https://imac-hospitals-backend.onrender.com/api/public/exotel/webhook/status</code>
+              </div>
+            </div>
+          </div>
+          <label className="row" title={auto.exotel?.autoCallOnLead ? "Auto-call ON" : "Auto-call OFF"}>
+            <input
+              type="checkbox"
+              className="switch"
+              disabled={!canModify}
+              checked={Boolean(auto.exotel?.autoCallOnLead)}
+              onChange={(e) => {
+                const next = {
+                  ...auto,
+                  exotel: { ...auto.exotel, autoCallOnLead: e.target.checked },
+                };
+                updateState((prev) => ({ ...prev, auto: next }));
+                persistAutomations(
+                  next,
+                  `Exotel auto-call turned ${e.target.checked ? "on" : "off"}`
+                );
+              }}
+            />
+          </label>
         </div>
       </div>
 
