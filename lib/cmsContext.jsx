@@ -68,7 +68,7 @@ const EMPTY_STATE = {
   auditLogs: [],
   auto: {
     leadEmail: { on: true, delay: 0, subject: "", body: "" },
-    teamAlert: { on: true, to: "info@imacathome.co.in", subject: "", body: "" },
+    teamAlert: { on: true, to: "info@imacathome.co.in, imacatyourhome@gmail.com", subject: "", body: "" },
     whatsapp: { on: true, provider: "Interakt", apiKey: "", template: "", body: "" },
     followUp: { on: false, hours: 24, body: "" },
     exotel: { autoCallOnLead: false, agentNumber: "+91 7499 786 044", callerId: "02249345444", record: true },
