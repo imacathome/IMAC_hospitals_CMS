@@ -81,7 +81,7 @@ export default function SignInView({ onSuccess }) {
         </div>
 
         <div className={styles.heroFoot}>
-          <span>{state?.settings?.phone || "+91 7499 786 044"}</span>
+          <span>{state?.settings?.phone || "02249345444"}</span>
           <span>{state?.settings?.inbox || "info@imacathome.co.in"}</span>
           <span>Connected to IMAC Backend API</span>
         </div>

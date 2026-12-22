@@ -78,7 +78,7 @@ const EMPTY_STATE = {
     siteTitle: "IMAC At Home",
     domain: "imacathome.co.in",
     inbox: "info@imacathome.co.in",
-    phone: "+91 7499 786 044",
+    phone: "02249345444",
     wa: "+91 7499 786 044",
     hours: "8 am – 10 pm, all days",
     address: "Mumbai (service area: Western Mumbai, Central Mumbai, Navi Mumbai)",
